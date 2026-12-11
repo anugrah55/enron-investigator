@@ -1,0 +1,16 @@
+services:
+  investigator:
+    build: .
+    ports:
+      - "${PORT:-8000}:${PORT:-8000}"
+    environment:
+      - ANTHROPIC_API_KEY
+      - PORT=${PORT:-8000}
+      - INVESTIGATOR_MODEL
+      - INVESTIGATOR_EFFORT
+      - INVESTIGATOR_MAX_STEPS
+      - INVESTIGATOR_BUDGET_USD
+      - INVESTIGATOR_TIME_LIMIT_S
+      - TRACE_DIR=/app/traces
+    volumes:
+      - ./traces:/app/traces
