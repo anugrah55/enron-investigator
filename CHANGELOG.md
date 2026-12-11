@@ -41,3 +41,13 @@ Each change and the general reason for it. No change encodes a fact or answer ab
   above", "placeholder"); Opus had none. Field descriptions now ask for full standalone sentences. A
   filed answer with junk fields or no citations is bounced once with the problems named, and voting
   prefers a complete answer among the majority.
+- no vs insufficient_evidence (all three reproducibility flips were this call). Added five dev
+  questions on storylines outside the test set (D08-D12): scheduled events that slipped (no), a
+  trail that stops after a postponement (insufficient_evidence), an approval with no decision
+  recorded (insufficient_evidence), and a completed closing (yes). Baseline 10/12: both misses
+  answered no on silence after a scheduled date. Change: `submit_conclusion` now asks for two
+  internal fields (the latest dated email on the outcome, and the kind of evidence it is). They are
+  stripped from the `/query` response. A conclusion that does not fit its evidence kind is bounced
+  once, and the prompt's coverage rule says silence is not a documented failure. "Still pending"
+  must be at or near the record's end, as in the published example. Dev: 11/12, then 12/12. The
+  three pending-at-the-end "no" cases stayed unanimous.

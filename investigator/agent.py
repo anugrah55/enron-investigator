@@ -81,7 +81,19 @@ def answer_problems(answer: dict) -> list[str]:
             problems.append(f"{key} must be full, standalone sentences with doc_ids (got {value[:40]!r})")
     if not answer.get("citations"):
         problems.append("citations must hold 2-5 exact quotes from the emails you rely on")
+    kind, conclusion = answer.get("evidence_kind"), answer.get("conclusion")
+    if kind in _FITS and conclusion not in _FITS[kind]:
+        problems.append(f"conclusion '{conclusion}' does not fit evidence_kind '{kind}' ({_WHY[kind]}). Re-read the "
+                        "latest email on the outcome, then correct whichever of the two the emails do not support")
     return problems
+
+
+_FITS = {"documented_happened": {"yes"}, "documented_not_happened": {"no"}, "trail_stops": {"insufficient_evidence"},
+         "not_an_outcome_question": {"yes", "no", "insufficient_evidence"}}
+_WHY = {"documented_happened": "an email recording the event supports yes",
+        "documented_not_happened": "an email recording the failure, postponement or pending state supports no",
+        "trail_stops": "when no email records the result, the answer is insufficient_evidence; silence is not a "
+                       "documented failure"}
 
 
 class Investigator:

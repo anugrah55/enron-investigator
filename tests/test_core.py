@@ -309,3 +309,11 @@ def test_junk_submission_is_bounced_once():
     assert any("bounced" in n for n in res.notes)
     bounce = client.calls[1]["messages"][-1]["content"][0]
     assert bounce["is_error"] and "decisive_rebuttal" in bounce["content"]
+
+
+def test_conclusion_must_fit_evidence_kind():
+    from investigator.agent import answer_problems
+    assert answer_problems(filed("no", evidence_kind="trail_stops"))
+    assert answer_problems(filed("insufficient_evidence", evidence_kind="documented_not_happened"))
+    assert not answer_problems(filed("insufficient_evidence", evidence_kind="trail_stops"))
+    assert not answer_problems(filed("no", evidence_kind="not_an_outcome_question"))

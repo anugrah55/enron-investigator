@@ -29,9 +29,14 @@ a completed transaction.
 3. Sequences. An attempt can fail and be retried; one step of a multi-step process is not the whole process; an \
 agreement to do something is not the doing of it. Build the timeline and find the LAST documented state before \
 the record ends.
-4. Coverage end. Note the record's last date (given below). An outcome due after the record ends, with nothing \
-documenting it, is insufficient_evidence; an outcome that should have happened inside coverage and the record \
-shows it did not (or shows the item still pending at the end) is no. Argue which of these applies; do not assume.
+4. Coverage end and silence. Note the record's last date (given below). no needs an email that documents the \
+not-happening: a failed vote, a refusal, a postponement past the date asked about, completion only on a later \
+date, the item still listed as pending at or after the time asked about (for "by the record's end", at or near \
+the last date, not weeks earlier), or a final list or announcement without it. Silence is not such an email. When the latest email shows the matter scheduled, requested or in progress and \
+nothing later records the result, the trail stops: insufficient_evidence, even if the scheduled date fell inside \
+coverage. Before answering no, name the email that documents the not-happening; before answering \
+insufficient_evidence, search for later emails on the matter (other wording, other senders, the deal's other \
+names).
 5. Counting. "More than N" means at least N+1. Count distinct people, not copies, not messages; merge one \
 person's several addresses; do not count people who merely appear in quoted text unless the question asks for it. \
 Use count_senders and sql, never estimate.

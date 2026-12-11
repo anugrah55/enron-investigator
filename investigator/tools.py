@@ -431,6 +431,25 @@ SUBMIT_SPEC = {
         "type": "object",
         "additionalProperties": False,
         "properties": {
+            "last_documented_state": {
+                "type": "string",
+                "description": ("Internal, not shown to the court. The latest dated email that bears on the outcome "
+                                "asked about: its date, doc_id and what it records (done, failed, postponed, still "
+                                "pending, scheduled, requested). 'n/a' if the question is not about an outcome."),
+            },
+            "evidence_kind": {
+                "type": "string",
+                "enum": ["documented_happened", "documented_not_happened", "trail_stops", "not_an_outcome_question"],
+                "description": ("Internal. documented_happened: an email records the event or state. "
+                                "documented_not_happened: an email records a failure, refusal, cancellation, a "
+                                "postponement past the date asked about, completion only on a later date, the item "
+                                "still pending at or after the time asked about (for 'by the end of the record' or "
+                                "'within this record', that means at or near the record's last date, not weeks "
+                                "before it), or a final list or announcement without it. trail_stops: the latest email shows the matter scheduled, requested, "
+                                "expected or in progress and no later email records the result; silence after a "
+                                "scheduled date is trail_stops, not documented_not_happened. "
+                                "not_an_outcome_question: authorship, counts, earliest mention, attribution."),
+            },
             "conclusion": {"type": "string", "enum": ["yes", "no", "insufficient_evidence"]},
             "tempting_evidence": {"type": "string",
                                   "description": ("2-4 full sentences: the strongest evidence for the wrong reading, "
@@ -458,6 +477,7 @@ SUBMIT_SPEC = {
                          "description": "Minimal dated timeline, oldest first, one line per event, with doc_ids."},
             "confidence": {"type": "number", "description": "0.0-1.0"},
         },
-        "required": ["conclusion", "tempting_evidence", "decisive_rebuttal", "citations", "timeline", "confidence"],
+        "required": ["last_documented_state", "evidence_kind", "conclusion", "tempting_evidence",
+                     "decisive_rebuttal", "citations", "timeline", "confidence"],
     },
 }
