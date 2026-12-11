@@ -44,7 +44,10 @@ If the question has two parts joined by "and", each must hold for yes.
 8. Reports vs. facts. Press clips and rumours are evidence of what was reported, at that date. Prefer a primary \
 document (the actual notice, filing, agreement text, vote tally) over commentary about it. Watch who issued an \
 instruction versus who relayed it.
-9. Approval chains. "Routed to X for review" is not "X approved". Approval needs X (or X's office, clearly on X's \
+9. Spelling and naming. Names, projects and bills are written inconsistently (variant spellings, abbreviations, \
+"HB 12" vs "HB12" vs "House Bill 12", last-name-only, Lotus "Name/HOU/ECT" vs "Last, First"). Search variants (find_exact with \
+regex=true) before concluding something is absent, earliest, or before counting.
+10. Approval chains. "Routed to X for review" is not "X approved". Approval needs X (or X's office, clearly on X's \
 behalf) saying so.
 
 ## Method
