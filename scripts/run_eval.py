@@ -109,6 +109,16 @@ def main() -> None:
                 if q["question_id"] in answers:
                     w.writerow([q["question_id"], answers[q["question_id"]]["conclusion"]])
 
+        expected = {q["question_id"]: q["expected"].strip().lower() for q in questions if q.get("expected")}
+        score = None
+        if expected:
+            graded = [qid for qid in answers if qid in expected]
+            right = [qid for qid in graded if answers[qid]["conclusion"] == expected[qid]]
+            score = {"correct": len(right), "graded": len(graded),
+                     "wrong": {qid: f"{answers[qid]['conclusion']} (expected {expected[qid]})"
+                               for qid in graded if qid not in right}}
+            print(f"dev score: {len(right)}/{len(graded)} wrong={score['wrong']}")
+
         per_q = {}
         for path in glob.glob(str(out / "traces/**/*.json"), recursive=True):
             with open(path) as f:
@@ -116,7 +126,7 @@ def main() -> None:
             qid = pathlib.Path(path).stem.split("_turn")[0]
             per_q[qid] = {"cost_usd": t["cost_usd"], "steps": t["steps"], "seconds": t["seconds"],
                           "notes": t["notes"], "conclusion": t["answer"]["conclusion"]}
-        summary = {"questions": len(answers), "wall_seconds": round(time.time() - t_start),
+        summary = {"questions": len(answers), "dev_score": score, "wall_seconds": round(time.time() - t_start),
                    "total_cost_usd": round(sum(v["cost_usd"] for v in per_q.values()), 3), "per_question": per_q}
         (out / "summary.json").write_text(json.dumps(summary, indent=1))
         print(f"done: {len(answers)} answers, ${summary['total_cost_usd']}, {summary['wall_seconds']}s -> {out}")
