@@ -24,3 +24,7 @@ Each change and the general reason for it. No change encodes a fact or answer ab
   refusal fallback is used only on models that support it. Per-question cap $0.15, 18 steps.
   Dev set: 6/7 at medium ($0.03 for all 7) and 6/7 at high ($0.06); the miss in both is the
   no-vs-insufficient_evidence item, D04.
+- Reproducibility check: a second Haiku run matched the submitted Haiku answers on 27/30, the bare
+  minimum. All three flips were no vs insufficient_evidence. Added a majority vote of three parallel
+  investigations per question (`INVESTIGATOR_VOTES=3`). The returned product comes from the most
+  confident run in the majority, and confidence is scaled by the share of runs that agree.

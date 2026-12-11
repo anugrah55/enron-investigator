@@ -68,7 +68,7 @@ def query(payload: dict) -> JSONResponse:
         history = list(SESSIONS.get(session_id, []))
     t0 = time.time()
     try:
-        result = Investigator(STORE).investigate(question, history)
+        result = Investigator(STORE).investigate_vote(question, history)
         answer = result.answer
         log.info("query session=%s turn=%s -> %s (%.0fs, $%.3f, %d steps) %s", session_id, turn,
                  answer["conclusion"], result.seconds, result.cost_usd, result.steps, "; ".join(result.notes))

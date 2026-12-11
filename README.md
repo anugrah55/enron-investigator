@@ -29,11 +29,12 @@ Environment variables:
 |---|---|---|
 | `ANTHROPIC_API_KEY` | required | Anthropic API key |
 | `PORT` | `8000` | listen port |
-| `INVESTIGATOR_MODEL` | `claude-opus-5-5` | pinned model ID |
+| `INVESTIGATOR_MODEL` | `claude-haiku-5-5` | pinned model ID (`claude-opus-5-5` also tested, same score) |
 | `INVESTIGATOR_EFFORT` | `medium` | reasoning effort |
-| `INVESTIGATOR_MAX_STEPS` | `16` | tool-call rounds per question before a forced answer |
-| `INVESTIGATOR_BUDGET_USD` | `0.60` | API spend per question before a forced answer |
+| `INVESTIGATOR_MAX_STEPS` | `18` | tool-call rounds per question before a forced answer |
+| `INVESTIGATOR_BUDGET_USD` | `0.15` | API spend per question before a forced answer |
 | `INVESTIGATOR_TIME_LIMIT_S` | `420` | seconds per question before a forced answer |
+| `INVESTIGATOR_VOTES` | `3` | independent investigations per question; the majority conclusion wins |
 | `TRACE_DIR` | unset | if set, writes one JSON trace per question (tool calls, results, thinking summaries, cost) |
 
 Pinned versions: Python 3.12, `anthropic==2.20.0`, `fastapi==0.167.0`, `uvicorn==0.56.0` (see `requirements.txt`).
@@ -49,14 +50,19 @@ python scripts/run_eval.py --spawn --out runs/repro
 # -> runs/repro/submission.csv, answers.jsonl, summary.json (cost), traces/, server.log
 ```
 
-The run makes about 30 investigations at roughly $0.4–0.6 each, so expect under $20 in total. Model
-output varies a little from run to run (Rule 4 asks for 27 of 30 matching conclusions).
+A full run of all 30 questions takes about 3 minutes and costs about **$0.15** on the default model
+(Claude Haiku 5.5). Model output varies a little from run to run (Rule 4 asks for 27 of 30 matching
+conclusions); see the reproducibility row below.
 
-The submitted run is in `runs/submitted/`: `submission.csv`, every `/query` response, per-question cost
-and steps, the server log and a full trace for each question.
+| Run (one clean end-to-end HTTP run each) | Model | Cost | Kaggle public | Kaggle private |
+|---|---|---|---|---|
+| `runs/submitted/haiku-5-5_d6622ee` (**this repo's default**) | `claude-haiku-5-5`, effort medium | $0.149 | 1.00 | 0.95 |
+| `runs/submitted/opus-5-5_49a3a75` | `claude-opus-5-5`, effort medium | $3.07 | 1.00 | 0.95 |
 
-- Kaggle submission: _filled in after submitting_
-- Public / private score: _filled in after submitting_
+Kaggle submission produced by this repository: the late submission described as
+"enron-investigator commit d6622ee - claude-haiku-5-5, effort medium ...". Each run folder holds
+`submission.csv`, every `/query` response, per-question cost and steps, the server log and a full trace
+for each question.
 
 ## Development
 

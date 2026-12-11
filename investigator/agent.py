@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import os
 import time
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 import anthropic
@@ -18,6 +20,7 @@ EFFORT = os.environ.get("INVESTIGATOR_EFFORT", "medium")
 MAX_STEPS = int(os.environ.get("INVESTIGATOR_MAX_STEPS", "18"))
 BUDGET_USD = float(os.environ.get("INVESTIGATOR_BUDGET_USD", "0.15"))
 TIME_LIMIT_S = float(os.environ.get("INVESTIGATOR_TIME_LIMIT_S", "420"))
+VOTES = int(os.environ.get("INVESTIGATOR_VOTES", "3"))
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 # $ per million tokens: input, output, cache read, cache write (5-minute TTL).
@@ -178,6 +181,38 @@ class Investigator:
         answer = self._finalize(answer, notes)
         return Result(answer=answer, usage=usage, cost_usd=round(usage.cost(self.model), 4), steps=steps,
                       seconds=round(time.time() - t0, 1), trace=trace, notes=notes)
+
+    def investigate_vote(self, question: str, history: list[dict] | None = None, votes: int = VOTES) -> Result:
+        """Run `votes` independent investigations in parallel and return the majority conclusion.
+
+        Single runs flip on borderline no / insufficient_evidence calls; a majority of three is
+        steadier. The returned product is the most confident run among those in the majority.
+        """
+        if votes <= 1:
+            return self.investigate(question, history)
+        t0 = time.time()
+        with ThreadPoolExecutor(max_workers=votes) as pool:
+            runs = list(pool.map(lambda _: self.investigate(question, history), range(votes)))
+        tally = Counter(r.answer["conclusion"] for r in runs)
+        best = max(tally.values())
+        tied = [c for c, n in tally.items() if n == best]
+        winner = max(tied, key=lambda c: sum(r.answer["confidence"] for r in runs if r.answer["conclusion"] == c))
+        backing = [r for r in runs if r.answer["conclusion"] == winner]
+        rep = max(backing, key=lambda r: (len(r.answer["citations"]) > 0, r.answer["confidence"]))
+        answer = dict(rep.answer)
+        mean_conf = sum(r.answer["confidence"] for r in backing) / len(backing)
+        answer["confidence"] = round(mean_conf * len(backing) / len(runs), 2)
+        usage = Usage()
+        for r in runs:
+            for k in ("input", "output", "cache_read", "cache_write", "calls"):
+                setattr(usage, k, getattr(usage, k) + getattr(r.usage, k))
+        notes = [f"votes: " + ", ".join(f"{c} x{n}" for c, n in tally.most_common())]
+        for i, r in enumerate(runs):
+            notes += [f"run{i + 1}: {n}" for n in r.notes]
+        return Result(answer=answer, usage=usage, cost_usd=round(sum(r.cost_usd for r in runs), 4),
+                      steps=sum(r.steps for r in runs), seconds=round(time.time() - t0, 1),
+                      trace=[{"run": i + 1, "conclusion": r.answer["conclusion"], "trace": r.trace}
+                             for i, r in enumerate(runs)], notes=notes)
 
     def _finalize(self, answer: dict, notes: list[str]) -> dict:
         conclusion = str(answer.get("conclusion", "")).strip().lower().replace(" ", "_")

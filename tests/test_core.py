@@ -153,7 +153,7 @@ def test_http_contract_without_llm(monkeypatch):
         def __init__(self, store):
             pass
 
-        def investigate(self, question, history):
+        def investigate_vote(self, question, history):
             return FakeResult()
 
     monkeypatch.setattr(server, "Investigator", FakeInvestigator)
@@ -266,3 +266,25 @@ def test_agent_forces_submit_at_step_cap():
 def test_spelling_variants():
     out = Toolbox(make_store()).spelling_variants("widgit")
     assert "widget (" in out and "1 edit" in out
+
+
+def test_majority_vote_of_three():
+    import threading
+    from investigator.agent import Investigator
+
+    def submit(conclusion, conf):
+        return _Resp([_Block(type="tool_use", id="v", name="submit_conclusion", input={
+            "conclusion": conclusion, "tempting_evidence": "", "decisive_rebuttal": conclusion,
+            "citations": [], "timeline": "", "confidence": conf})])
+    client = _FakeClient([submit("no", 0.8), submit("insufficient_evidence", 0.9), submit("no", 0.6)])
+    lock = threading.Lock()
+    orig = client._stream
+
+    def locked(**kw):
+        with lock:
+            return orig(**kw)
+    client.messages = _Block(stream=locked)
+    res = Investigator(make_store(), client=client, model="claude-haiku-5-5").investigate_vote("q?", votes=3)
+    assert res.answer["conclusion"] == "no"
+    assert res.answer["confidence"] == round((0.8 + 0.6) / 2 * 2 / 3, 2)
+    assert res.notes[0].startswith("votes: no x2")

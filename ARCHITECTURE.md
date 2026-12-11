@@ -25,14 +25,15 @@ indexes subject and body. One 20,000-email case ingests in about 5 seconds.
 - `thread`: messages grouped by normalised subject.
 - `sql`: read-only SELECT for aggregation.
 
-**Reasoning (`agent.py`, `prompts.py`).** The model is `claude-opus-5-5` with adaptive thinking at medium
-effort, in a manual tool loop with prompt caching. The system prompt holds the published keying standard
+**Reasoning (`agent.py`, `prompts.py`).** The model is `claude-haiku-5-5` with adaptive thinking at medium
+effort, in a manual tool loop with prompt caching. `claude-opus-5-5` scores the same on Kaggle at 20 times
+the cost. The system prompt holds the published keying standard
 (yes = documented, no = documented failure or absence within coverage, insufficient_evidence = the trail
 stops) and a checklist of general traps: forwarder vs author, plan or draft vs executed outcome, retries
 and sequences, the coverage end, distinct-person counts against strict thresholds, earliest mention
 including forwarded copies, loaded premises, spelling variants, and "routed for review" vs "approved".
 The model has to build the tempting case and then look for what defeats it. A per-question cap of
-16 steps, $0.60 and 7 minutes ends with a forced `submit_conclusion`, whose strict schema is the
+18 steps, $0.15 and 7 minutes ends with a forced `submit_conclusion`, whose strict schema is the
 `/query` response.
 
 **Answer hygiene (`citations.py`).** Every citation is located in its email, ignoring whitespace, and
