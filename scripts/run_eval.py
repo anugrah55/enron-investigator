@@ -19,6 +19,7 @@ import csv
 import glob
 import json
 import os
+import socket
 import pathlib
 import subprocess
 import sys
@@ -66,7 +67,12 @@ def main() -> None:
 
     server = None
     if args.spawn:
-        env = dict(os.environ, TRACE_DIR=str(out / "traces"), PORT=args.url.rsplit(":", 1)[-1])
+        port = int(args.url.rsplit(":", 1)[-1])
+        with socket.socket() as probe:
+            if probe.connect_ex(("127.0.0.1", port)) == 0:
+                sys.exit(f"--spawn: port {port} is already in use (an old server or container?); stop it "
+                         f"or pass --url http://127.0.0.1:<free port>")
+        env = dict(os.environ, TRACE_DIR=str(out / "traces"), PORT=str(port))
         server = subprocess.Popen([sys.executable, str(ROOT / "main.py")], cwd=ROOT, env=env,
                                   stdout=open(out / "server.log", "a"), stderr=subprocess.STDOUT)
     try:

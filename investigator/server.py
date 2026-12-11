@@ -72,13 +72,17 @@ def query(payload: dict) -> JSONResponse:
         answer = result.answer
         log.info("query session=%s turn=%s -> %s (%.0fs, $%.3f, %d steps) %s", session_id, turn,
                  answer["conclusion"], result.seconds, result.cost_usd, result.steps, "; ".join(result.notes))
-        if TRACE_DIR:
-            safe = "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in session_id)
-            dump_trace(os.path.join(TRACE_DIR, f"case{CASE_COUNTER['n']}", f"{safe}_turn{turn}.json"),
-                       question, result)
     except Exception as e:  # noqa: BLE001 - the contract needs a valid answer, never a 500
         log.exception("query failed")
         answer = _fallback(f"{type(e).__name__} after {time.time() - t0:.0f}s")
+    else:
+        if TRACE_DIR:  # a trace that cannot be written must never cost the answer
+            safe = "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in session_id)
+            try:
+                dump_trace(os.path.join(TRACE_DIR, f"case{CASE_COUNTER['n']}", f"{safe}_turn{turn}.json"),
+                           question, result)
+            except OSError:
+                log.exception("trace not written")
     with SESSIONS_LOCK:
         SESSIONS.setdefault(session_id, []).append({
             "turn": turn, "question": question, "conclusion": answer["conclusion"],
