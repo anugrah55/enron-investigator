@@ -16,3 +16,11 @@ Each change and the general reason for it. No change encodes a fact or answer ab
 - New tool `spelling_variants`: the dev trace for the count question showed the model's regex caught two
   spellings of a name and missed a third. The tool lists words in the case within a few edits of a name,
   with message counts. Dev set: 7/7 at medium effort, about $0.08 a question.
+
+## 2026-12-12
+- Opus 5.5 baseline (commit 49a3a75, effort medium): one clean run of all 30, $3.07, 170 s.
+  Kaggle late submission: public 1.00, private 0.95.
+- Default model switched to `claude-haiku-5-5` to keep spend minimal (owner's call). Server-side
+  refusal fallback is used only on models that support it. Per-question cap $0.15, 18 steps.
+  Dev set: 6/7 at medium ($0.03 for all 7) and 6/7 at high ($0.06); the miss in both is the
+  no-vs-insufficient_evidence item, D04.

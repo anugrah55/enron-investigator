@@ -220,6 +220,7 @@ class _FakeClient:
         self.script = list(script)
         self.calls = []
         self.beta = _Block(messages=_Block(stream=self._stream))
+        self.messages = _Block(stream=self._stream)
 
     def _stream(self, **kwargs):
         self.calls.append({**kwargs, "messages": list(kwargs["messages"])})  # snapshot: the loop appends later

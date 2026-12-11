@@ -13,15 +13,17 @@ from .prompts import FORCE_SUBMIT, SYSTEM_PROMPT, first_message
 from .store import CaseStore
 from .tools import SUBMIT_SPEC, TOOL_SPECS, Toolbox
 
-MODEL = os.environ.get("INVESTIGATOR_MODEL", "claude-opus-5-5")
+MODEL = os.environ.get("INVESTIGATOR_MODEL", "claude-haiku-5-5")
 EFFORT = os.environ.get("INVESTIGATOR_EFFORT", "medium")
-MAX_STEPS = int(os.environ.get("INVESTIGATOR_MAX_STEPS", "16"))
-BUDGET_USD = float(os.environ.get("INVESTIGATOR_BUDGET_USD", "0.60"))
+MAX_STEPS = int(os.environ.get("INVESTIGATOR_MAX_STEPS", "18"))
+BUDGET_USD = float(os.environ.get("INVESTIGATOR_BUDGET_USD", "0.15"))
 TIME_LIMIT_S = float(os.environ.get("INVESTIGATOR_TIME_LIMIT_S", "420"))
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
-# $ per million tokens: input, output, cache read, cache write (5-minute TTL)
+# $ per million tokens: input, output, cache read, cache write (5-minute TTL).
+# Haiku 5.5 is billed at $0.50 / $2.50 above 100K prompt tokens; our prompts stay well below that.
 PRICES = {
+    "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
     "claude-opus-5-5": (4.00, 20.00, 0.20, 5.00),
     "claude-sonnet-5-5": (2.00, 10.00, 0.10, 2.50),
 }
@@ -87,10 +89,13 @@ class Investigator:
             thinking={"type": "adaptive", "display": "summarized"},
             output_config={"effort": self.effort},
             cache_control={"type": "ephemeral"},
-            betas=[FALLBACK_BETA],
-            fallbacks="default",
         )
-        with self.client.beta.messages.stream(**kwargs) as stream:
+        if self.model.startswith(("claude-opus", "claude-sonnet", "claude-fable")):
+            # server-side refusal fallback exists for these models only (not for Haiku 5.5)
+            kwargs.update(betas=[FALLBACK_BETA], fallbacks="default")
+            with self.client.beta.messages.stream(**kwargs) as stream:
+                return stream.get_final_message()
+        with self.client.messages.stream(**kwargs) as stream:
             return stream.get_final_message()
 
     def _run_tool(self, name: str, args: dict) -> str:
