@@ -161,6 +161,10 @@ def segment_body(body: str, envelope_from: str, envelope_date: str, subject: str
             i += 1
             continue
         m = _RE_FORWARDED_BY.match(line)
+        if not m and "forwarded by" in line.lower() and i + 1 < len(lines):
+            m = _RE_FORWARDED_BY.match(line.rstrip() + " " + lines[i + 1].strip())  # rule wrapped onto 2 lines
+            if m:
+                i += 1
         if m:
             # The embedded header normally follows within a few lines.
             who, date = m.group("who").strip(), m.group("date")
