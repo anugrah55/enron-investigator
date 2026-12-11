@@ -28,3 +28,7 @@ Each change and the general reason for it. No change encodes a fact or answer ab
   minimum. All three flips were no vs insufficient_evidence. Added a majority vote of three parallel
   investigations per question (`INVESTIGATOR_VOTES=3`). The returned product comes from the most
   confident run in the majority, and confidence is scaled by the share of runs that agree.
+- Voting run (commit 2bf94f9): $0.39, Kaggle public 0.90, private 0.95. A rerun of the same commit
+  matched on 28/30, with both differences being no vs insufficient_evidence. This is the repository's
+  default and its named submission. The configuration was not chosen by leaderboard score: the
+  single-run Haiku submission scored 1.00 public, but voting is kept for reproducibility.

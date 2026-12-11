@@ -50,19 +50,24 @@ python scripts/run_eval.py --spawn --out runs/repro
 # -> runs/repro/submission.csv, answers.jsonl, summary.json (cost), traces/, server.log
 ```
 
-A full run of all 30 questions takes about 3 minutes and costs about **$0.15** on the default model
-(Claude Haiku 5.5). Model output varies a little from run to run (Rule 4 asks for 27 of 30 matching
+A full run of all 30 questions takes about 4–5 minutes and costs about **$0.40–0.50** on the default
+setup (Claude Haiku 5.5, three votes per question). Model output varies a little from run to run (Rule 4 asks for 27 of 30 matching
 conclusions); see the reproducibility row below.
 
 | Run (one clean end-to-end HTTP run each) | Model | Cost | Kaggle public | Kaggle private |
 |---|---|---|---|---|
-| `runs/submitted/haiku-5-5_d6622ee` (**this repo's default**) | `claude-haiku-5-5`, effort medium | $0.149 | 1.00 | 0.95 |
-| `runs/submitted/opus-5-5_49a3a75` | `claude-opus-5-5`, effort medium | $3.07 | 1.00 | 0.95 |
+| `runs/submitted/haiku-5-5-vote3_2bf94f9` (**this repo's default**) | `claude-haiku-5-5`, medium, majority of 3 | $0.39 | 0.90 | 0.95 |
+| `runs/submitted/haiku-5-5_d6622ee` | `claude-haiku-5-5`, medium, single run | $0.149 | 1.00 | 0.95 |
+| `runs/submitted/opus-5-5_49a3a75` | `claude-opus-5-5`, medium, single run | $3.07 | 1.00 | 0.95 |
+
+Reproducibility (rerunning the same commit, `runs/reproducibility/`): the default voting setup matched its
+submitted conclusions on **28/30**. A single Haiku run matched on 27/30. Every disagreement is a
+borderline `no` vs `insufficient_evidence` call.
 
 Kaggle submission produced by this repository: the late submission described as
-"enron-investigator commit d6622ee - claude-haiku-5-5, effort medium ...". Each run folder holds
-`submission.csv`, every `/query` response, per-question cost and steps, the server log and a full trace
-for each question.
+"enron-investigator commit 2bf94f9 - claude-haiku-5-5, effort medium, majority of 3 votes per question ...".
+Each run folder holds `submission.csv`, every `/query` response, per-question cost and steps, the
+server log and a full trace for each question.
 
 ## Development
 
