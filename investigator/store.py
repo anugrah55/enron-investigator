@@ -129,25 +129,23 @@ _FTS_SAFE = re.compile(r'[^\w\s"*\-]')
 
 
 def fts_query(text: str) -> str:
-    """Make a user/LLM query safe for FTS5. Keeps quoted phrases, OR, NOT, prefix*."""
-    text = text.replace("'", " ").replace("’", " ")
-    phrases = re.findall(r'"([^"]+)"', text)
-    rest = re.sub(r'"[^"]+"', " ", text)
-    parts = []
-    for p in phrases:
-        words = re.findall(r"\w+", p)
-        if words:
-            parts.append('"' + " ".join(words) + '"')
-    for tok in re.findall(r"[\w*]+|\bOR\b|\bNOT\b|\bAND\b", rest):
-        if tok in ("OR", "NOT", "AND"):
-            parts.append(tok)
-        else:
-            tok = tok.strip("*") + ("*" if tok.endswith("*") else "")
-            if tok and tok != "*":
-                parts.append(f'"{tok.rstrip("*")}"' + ("*" if tok.endswith("*") else ""))
-    # drop dangling operators
-    while parts and parts[0] in ("OR", "NOT", "AND"):
-        parts.pop(0)
+    """Make a user/LLM query safe for FTS5, keeping order: "quoted phrases", OR / NOT / AND, prefix*."""
+    text = text.replace("’", "'")
+    parts: list[str] = []
+    for m in re.finditer(r'"([^"]*)"|(\bOR\b|\bNOT\b|\bAND\b)|([\w]+\*?)', text):
+        phrase, op, word = m.groups()
+        if phrase is not None:
+            words = re.findall(r"\w+", phrase)
+            if words:
+                parts.append('"' + " ".join(words) + '"')
+        elif op:
+            if parts and parts[-1] not in ("OR", "NOT", "AND"):
+                parts.append(op)
+        elif word:
+            star = word.endswith("*")
+            w = word.rstrip("*")
+            for i, piece in enumerate(re.findall(r"[^\W_]+", w)):
+                parts.append(f'"{piece}"' + ("*" if star and i == len(re.findall(r"[^\W_]+", w)) - 1 else ""))
     while parts and parts[-1] in ("OR", "NOT", "AND"):
         parts.pop()
     return " ".join(parts)

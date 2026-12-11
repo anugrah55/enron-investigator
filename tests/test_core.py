@@ -112,6 +112,8 @@ def test_count_senders_and_search_and_sql():
     out = tools.count_senders("widget audit report")
     assert "Distinct envelope sender addresses: 2" in out
     assert "T-" in tools.search("widget audit")
+    out = tools.search('"nothing like this" "widget audit"')  # no message has both -> falls back to any phrase
+    assert "any term" in out and "T-" in out
     assert "Only SELECT" in tools.sql("DELETE FROM messages")
     assert "SQL error" in tools.sql("SELECT * FROM messages; DROP TABLE messages")
     res = tools.sql("SELECT COUNT(*) AS n FROM messages")
@@ -125,7 +127,8 @@ def test_read_email_marks_blocks():
 
 
 def test_fts_query_sanitises():
-    assert fts_query('Bill-7 "fails to pass" O\'Neil*') == '"fails to pass" "Bill" "7" "O" "Neil"*'
+    assert fts_query('Bill-7 "fails to pass" O\'Neil*') == '"Bill" "7" "fails to pass" "O" "Neil"*'
+    assert fts_query('"widget audit" OR "board approved"') == '"widget audit" OR "board approved"'
     assert fts_query("AND OR") == ""
 
 

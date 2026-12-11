@@ -87,8 +87,9 @@ class Toolbox:
         with self.store.lock:
             try:
                 rows = self.store.db.execute(sql, [q, *params, limit]).fetchall()
-                if len(rows) < 3 and " OR " not in q and len(q.split()) > 1:
-                    q_or = " OR ".join(t for t in q.split() if t not in ("AND", "NOT"))
+                if len(rows) < 3 and " OR " not in q and len(re.findall(r'"[^"]*"\*?|\S+', q)) > 1:
+                    terms = [t for t in re.findall(r'"[^"]*"\*?|\S+', q) if t not in ("AND", "NOT", "OR")]
+                    q_or = " OR ".join(terms)
                     rows = self.store.db.execute(sql, [q_or, *params, limit]).fetchall()
                     mode = "any term (no message had all terms)"
             except sqlite3.OperationalError as e:
