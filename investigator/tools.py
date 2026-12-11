@@ -45,6 +45,26 @@ def _date_filter(after: str | None, before: str | None) -> tuple[str, list]:
     return (" AND " + " AND ".join(clauses)) if clauses else "", params
 
 
+_WORD = re.compile(r"[a-z0-9][a-z0-9&'\-]*[a-z0-9]|[a-z0-9]")
+
+
+def _edit_distance(a: str, b: str, limit: int) -> int:
+    """Levenshtein distance with early exit once it exceeds limit."""
+    if a == b:
+        return 0
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i] + [0] * len(b)
+        best = i
+        for j, cb in enumerate(b, 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb))
+            best = min(best, cur[j])
+        if best > limit:
+            return limit + 1
+        prev = cur
+    return prev[-1]
+
+
 class Toolbox:
     def __init__(self, store: CaseStore) -> None:
         self.store = store
@@ -228,6 +248,43 @@ class Toolbox:
             out.append(f"[{len(rows) - limit} more]")
         return _clip("\n".join(out))
 
+    # --------------------------------------------------------------- variants
+    def _vocab(self) -> dict[str, int]:
+        """word -> number of distinct messages containing it (built once per case, on first use)."""
+        if getattr(self.store, "_vocab", None) is None or self.store._vocab_n != self.store.ingested:
+            counts: dict[str, int] = defaultdict(int)
+            with self.store.lock:
+                rows = self.store.db.execute("SELECT subject, body FROM messages").fetchall()
+            for r in rows:
+                for w in set(_WORD.findall(f"{r['subject']} {r['body']}".lower())):
+                    counts[w] += 1
+            self.store._vocab, self.store._vocab_n = dict(counts), self.store.ingested
+        return self.store._vocab
+
+    def spelling_variants(self, words: str, max_edits: int | None = None) -> str:
+        vocab = self._vocab()
+        out = []
+        for word in _WORD.findall(words.lower())[:6]:
+            k = max_edits if max_edits is not None else (1 if len(word) <= 5 else 2 if len(word) <= 9 else 3)
+            k = max(0, min(int(k), 3))
+            found = []
+            for w, n in vocab.items():
+                if abs(len(w) - len(word)) > k:
+                    continue
+                d = _edit_distance(word, w, k)
+                if d <= k:
+                    found.append((d, -n, w))
+            # joined / split forms, e.g. "abx1" vs "abx 1"
+            joined = [(0, -n, w) for w, n in vocab.items() if w != word and len(word) >= 4 and
+                      w.replace("-", "") == word.replace("-", "")]
+            found = sorted(set(found + joined))[:25]
+            if found:
+                out.append(f"{word!r}: " + ", ".join(f"{w} ({-n} msgs{'' if d == 0 else f', {d} edit' + ('s' if d > 1 else '')})"
+                                                   for d, n, w in found))
+            else:
+                out.append(f"{word!r}: no word within {k} edits appears in this case")
+        return "\n".join(out) + "\n(Search each variant you consider the same name, e.g. find_exact with regex=true.)"
+
     # --------------------------------------------------------------- sql
     def sql(self, query: str) -> str:
         q = query.strip().rstrip(";")
@@ -339,6 +396,19 @@ TOOL_SPECS = [
             "type": "object",
             "properties": {"doc_id": {"type": "string"}, "subject": {"type": "string"},
                            "limit": {"type": "integer"}},
+        },
+    },
+    {
+        "name": "spelling_variants",
+        "description": ("Words that actually occur in this case within a few letters of the given word(s) (variant "
+                        "spellings, typos, joined/hyphenated forms), each with how many distinct messages contain it. "
+                        "Run it on key names, projects and terms before counting, before calling something absent, and "
+                        "before deciding which message mentioned something first."),
+        "input_schema": {
+            "type": "object",
+            "properties": {"words": {"type": "string", "description": "one to six words"},
+                           "max_edits": {"type": "integer", "description": "0-3; default scales with word length"}},
+            "required": ["words"],
         },
     },
     {

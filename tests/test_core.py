@@ -260,3 +260,8 @@ def test_agent_forces_submit_at_step_cap():
     assert res.answer["conclusion"] == "insufficient_evidence"
     assert any("forced submit" in n for n in res.notes)
     assert client.calls[3]["messages"][-1]["content"][-1]["type"] == "text"
+
+
+def test_spelling_variants():
+    out = Toolbox(make_store()).spelling_variants("widgit")
+    assert "widget (" in out and "1 edit" in out

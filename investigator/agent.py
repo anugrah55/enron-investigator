@@ -101,6 +101,7 @@ class Investigator:
             "read_email": self.tools.read_email,
             "thread": self.tools.thread,
             "sql": self.tools.sql,
+            "spelling_variants": self.tools.spelling_variants,
         }.get(name)
         if fn is None:
             return f"Unknown tool {name}."

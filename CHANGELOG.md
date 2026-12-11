@@ -13,3 +13,6 @@ Each change and the general reason for it. No change encodes a fact or answer ab
 - Prompt: search spelling variants before calling something absent or earliest, or counting it. Found
   while building the dev set: one project appears under two spellings.
 - Dev set of 7 labelled questions on storylines outside the test set.
+- New tool `spelling_variants`: the dev trace for the count question showed the model's regex caught two
+  spellings of a name and missed a third. The tool lists words in the case within a few edits of a name,
+  with message counts. Dev set: 7/7 at medium effort, about $0.08 a question.
