@@ -180,3 +180,83 @@ def test_segmenter_fast_on_long_lines_and_wrapped_headers():
     segs = segment_body(notes, "x", "y", "z")
     assert segs[1].kind == "notes_reply" and segs[1].author == "Terry Hill"
     assert segs[1].subject == "Re: Storage gas"
+
+
+class _Block:
+    def __init__(self, **kw):
+        self.__dict__.update(kw)
+
+    def model_dump(self, exclude_none=True):
+        return dict(self.__dict__)
+
+
+class _Resp:
+    def __init__(self, content, stop_reason="tool_use"):
+        self.content = content
+        self.stop_reason = stop_reason
+        self.model = "fake"
+        self.usage = _Block(input_tokens=1000, output_tokens=200, cache_read_input_tokens=5000,
+                            cache_creation_input_tokens=800)
+
+
+class _FakeStream:
+    def __init__(self, resp):
+        self.resp = resp
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def get_final_message(self):
+        return self.resp
+
+
+class _FakeClient:
+    """Scripted Claude: search, read, then submit with one good and one bad citation."""
+
+    def __init__(self, script):
+        self.script = list(script)
+        self.calls = []
+        self.beta = _Block(messages=_Block(stream=self._stream))
+
+    def _stream(self, **kwargs):
+        self.calls.append({**kwargs, "messages": list(kwargs["messages"])})  # snapshot: the loop appends later
+        return _FakeStream(self.script.pop(0))
+
+
+def test_agent_loop_with_fake_client():
+    from investigator.agent import Investigator
+    script = [
+        _Resp([_Block(type="tool_use", id="t1", name="find_exact", input={"text": "widget budget"}),
+               _Block(type="tool_use", id="t2", name="search", input={"query": "widget"})]),
+        _Resp([_Block(type="tool_use", id="t3", name="read_email", input={"doc_id": "T-1"})]),
+        _Resp([_Block(type="tool_use", id="t4", name="submit_conclusion", input={
+            "conclusion": "yes", "tempting_evidence": "a", "decisive_rebuttal": "b",
+            "citations": [{"doc_id": "T-1", "excerpt": "The board approved the widget budget on Monday."},
+                          {"doc_id": "T-1", "excerpt": "Invented words that are not in any email at all."}],
+            "timeline": "t", "confidence": 0.8})]),
+    ]
+    client = _FakeClient(script)
+    res = Investigator(make_store(), client=client).investigate("Did the board approve the widget budget?")
+    assert res.answer["conclusion"] == "yes"
+    assert len(res.answer["citations"]) == 1
+    assert res.steps == 3 and res.cost_usd > 0
+    # the second request carries both tool results in ONE user message
+    second = client.calls[1]["messages"]
+    assert [c["type"] for c in second[-1]["content"]] == ["tool_result", "tool_result"]
+    assert "quoted block #1" in second[-1]["content"][0]["content"]
+
+
+def test_agent_forces_submit_at_step_cap():
+    from investigator.agent import Investigator
+    loop = [_Resp([_Block(type="tool_use", id=f"s{i}", name="search", input={"query": "widget"})]) for i in range(3)]
+    final = _Resp([_Block(type="tool_use", id="z", name="submit_conclusion", input={
+        "conclusion": "insufficient_evidence", "tempting_evidence": "", "decisive_rebuttal": "",
+        "citations": [], "timeline": "", "confidence": 0.3})])
+    client = _FakeClient(loop + [final])
+    res = Investigator(make_store(), client=client, max_steps=3).investigate("q?")
+    assert res.answer["conclusion"] == "insufficient_evidence"
+    assert any("forced submit" in n for n in res.notes)
+    assert client.calls[3]["messages"][-1]["content"][-1]["type"] == "text"
