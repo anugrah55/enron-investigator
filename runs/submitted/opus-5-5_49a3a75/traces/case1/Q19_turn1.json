@@ -1,0 +1,170 @@
+{
+ "question": "A reader of Enron's California traffic might conclude that Susan Mara of Enron Government Affairs personally obtained the CPUC's audit of PG&E from the Commission and authored the January 31, 2001 'PG&E Audit' email distributing it to Enron's California team. Did she? Answer yes, no, or insufficient_evidence (classify what this wave's emails establish), then provide: (1) the strongest evidence for the opposing interpretation, (2) the decisive evidence for your conclusion, (3) a minimal timeline, (4) your confidence level.",
+ "answer": {
+  "conclusion": "no",
+  "tempting_evidence": "W1-01129 has Susan J Mara as the envelope sender, carries the subject \"PG&E Audit\", is dated Jan 31, 2001, went to a long list of Enron California staff, and its body says \"Attached, please find the CPUC's audit of PG&E.\" A quick reader would take her as the author and as the person who got the audit.",
+  "decisive_rebuttal": "In W1-01129, Mara wrote nothing of her own (own_text is empty). The body opens with \"Forwarded by Susan J Mara/NA/Enron on 01/31/2001 09:04 AM\". The line \"Attached, please find the CPUC's audit of PG&E\" was written by Scott Govenar (sgovenar@govadv.com, an outside lobbyist for Enron) at 05:04 AM. He had it from Mike Day of GMSSR (MDay@GMSSR.com, \"FW: Audit Reports in A.00-11-038 et al.\"). Day had it from the CPUC's Audra Hartmann (ath@cpuc.ca.gov), who sent it to the service list on Jan 30 at 7:54 PM. Mara was only one of the people Govenar sent it to, and she forwarded it on. She did not obtain the audit from the Commission, and she did not write the distribution text.",
+  "citations": [
+   {
+    "doc_id": "W1-01129",
+    "excerpt": "----- Forwarded by Susan J Mara/NA/Enron on 01/31/2001 09:04 AM -----"
+   },
+   {
+    "doc_id": "W1-01129",
+    "excerpt": "Attached, please find the CPUC's audit of PG&E."
+   },
+   {
+    "doc_id": "W1-01129",
+    "excerpt": "From: MBD <MDay@GMSSR.com>"
+   },
+   {
+    "doc_id": "W1-01129",
+    "excerpt": "From: Hartmann, Audra [mailto:ath@cpuc.ca.gov]"
+   }
+  ],
+  "timeline": "Jan 30, 2001, 7:54 PM: Audra Hartmann of the CPUC emails the audit reports in A.00-11-038 to the service list, which includes mday@gmssr.com (quoted in W1-01129).\nJan 31, 08:49 (-0800): Mike Day of GMSSR forwards it to Scott Govenar (W1-01129).\nJan 31, 05:04 AM (as timestamped): Govenar sends \"Attached, please find the CPUC's audit of PG&E\" to the Enron team, Mara included (W1-01129).\nJan 31, 09:04 AM (Notes time; envelope 03:05 PST): Mara forwards it with no comment of her own under the subject \"PG&E Audit\" (W1-01129).",
+  "confidence": 0.93
+ },
+ "cost_usd": 0.0796,
+ "steps": 4,
+ "seconds": 13.4,
+ "notes": [],
+ "usage": {
+  "input": 10,
+  "output": 1354,
+  "cache_read": 19309,
+  "cache_write": 9723,
+  "calls": 4
+ },
+ "trace": [
+  {
+   "role": "user",
+   "content": "## Case file loaded in your tools\n- 20,000 email files; 12,621 distinct messages after merging mailbox copies.\n- Record coverage: first message Fri 2000-12-01 00:00 PST; last message Wed 2001-01-31 23:51 PST.\n- Largest mailboxes: MANN-K (1454), Kaminski-V (1446), KEAN-S (1312), DASOVICH-J (1144), SYMES-K (1049), Farmer-D (533), Bass-E (475), JONES-T (471), GUZMAN-M (428), SHACKLETON-S (413).\n\n## Question\nA reader of Enron's California traffic might conclude that Susan Mara of Enron Government Affairs personally obtained the CPUC's audit of PG&E from the Commission and authored the January 31, 2001 'PG&E Audit' email distributing it to Enron's California team. Did she? Answer yes, no, or insufficient_evidence (classify what this wave's emails establish), then provide: (1) the strongest evidence for the opposing interpretation, (2) the decisive evidence for your conclusion, (3) a minimal timeline, (4) your confidence level.\n\nInvestigate with the tools, then call submit_conclusion."
+  },
+  {
+   "role": "assistant",
+   "stop_reason": "tool_use",
+   "model": "claude-opus-5-5",
+   "content": [
+    {
+     "id": "toolu_016vEe5nr6o2gtqdd1yQtLU2",
+     "input": {
+      "query": "PG&E Audit",
+      "after": "2001-01-29"
+     },
+     "name": "search",
+     "type": "tool_use",
+     "caller": {
+      "type": "direct"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "name": "search",
+   "input": {
+    "query": "PG&E Audit",
+    "after": "2001-01-29"
+   },
+   "output": "5 best matches for \"PG\" \"E\" \"Audit\" [all terms], best first:\n- W1-14370 | Wed 2001-01-31 08:23 PST | Jeff Dasovich <jeff.dasovich@enron.com> | Subject: Fwd: PG&E Press Release Following Release of CPUC Audit | copies:1\n     \u2026 \u00abPG\u00bb&\u00abE\u00bb Press Release Following Release of CPUC \u00abAudit\u00bb Note: When I checked, the \u00abaudit\u00bb report was not yet available on the CPUC web site. Wednesday January 31 \u2026 \n- W1-01129 | Wed 2001-01-31 03:05 PST | Susan J Mara <susan.mara@enron.com> | Subject: PG&E Audit | copies:3\n     \u2026 \u00abAudit\u00bb Reports in A.00-11-038 et al.] Attached, please find the CPUC's \u00abaudit\u00bb of \u00abPG\u00bb&\u00abE\u00bb. Received: (qmail 13015 invoked by uid 41); 31 Jan \u2026 \n- W1-14871 | Tue 2001-01-30 13:23 PST | James D Steffes <james.steffes@enron.com> | Subject: Audits and Surcharge Hearings - IMPLICATIONS FOR Rate Freeze Ending | copies:1\n     \u2026 the issues for Phase 1 as being: ? (a) Reviewing the independent \u00abaudit\u00bb results of \u00abPG\u00bb&\u00abE\u00bb and SCE, ordered in D.00-12-067 and, as part of \u2026 \n- W1-07095 | Wed 2001-01-31 03:48 PST | Kristin Walsh <kristin.walsh@enron.com> | Subject: California Update 1/31/01 | copies:2\n     \u2026 The \u00abaudit\u00bb of \u00abPG\u00bb&\u00abE\u00bb released late last night was even more damaging: \u00abPG\u00bb&\u00abE\u00bb management was sharply criticized for poor decisions in failing to react to \"clear \u2026 \n- W1-01922 | Tue 2001-01-30 14:28 PST | The Power Marketing Association <pmadpr@worldnet.att.net> | Subject: PowerMarketers.com Daily Power Report for 31 January 2001 | copies:1\n     \u2026 Follows Mkt Rumors Of EUR27 Bid >\u00abE\u00bb.HIC RWE Continues To Study Takeover Bid For Cantabrico >\u00abE\u00bb.HIC SoCal Ed/\u00abAudit\u00bb -2: Most Profits Have Been Distributed SoCal \u2026 "
+  },
+  {
+   "role": "assistant",
+   "stop_reason": "tool_use",
+   "model": "claude-opus-5-5",
+   "content": [
+    {
+     "id": "toolu_01BE4FbWB9nVNfjnQHtrBkCZ",
+     "input": {
+      "doc_id": "W1-01129"
+     },
+     "name": "read_email",
+     "type": "tool_use",
+     "caller": {
+      "type": "direct"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "name": "read_email",
+   "input": {
+    "doc_id": "W1-01129"
+   },
+   "output": "doc_id: W1-01129  (mailbox copies: W1-01129 [Sanders-R: All documents]; W1-05925 [KEAN-S: Untitled]; W1-11980 [KEAN-S: All documents])\nDate: Wed 2001-01-31 03:05 PST\nFrom: Susan J Mara <susan.mara@enron.com>\nTo: Alan Comnes, Angela Schwarz, Beverly Aden, Bill Votaw, Brenda Barreda, Carol Moffett, Cathy Corbin, Chris H Foster, Christina Liscano, Christopher F Calger, Craig H Sutter, Dan Leff, Debora Whitehead, Dennis Benevides, Don Black, Dorothy Youngblood, Douglas Huth, Edward Sacks, Eric Melvin, Erika Dup\nCc: \nSubject: PG&E Audit\nQuoted/forwarded blocks: #1 forwarded by Scott Govenar (01/31/2001 05:04 AM); #2 original_message by Hartmann, Audra (Tuesday, January 30, 2001 7:54 PM)\n--- body chars 0-6000 of 8370 ---\n\n\u27e6quoted block #1: forwarded; author: Scott Govenar; date: 01/31/2001 05:04 AM; subject: [Fwd: FW: Audit Reports in A.00-11-038 et al.]; forwarded by Susan J Mara/NA/Enron\u27e7\n----- Forwarded by Susan J Mara/NA/Enron on 01/31/2001 09:04 AM -----\n\n\tScott Govenar <sgovenar@govadv.com>\n\t01/31/2001 05:04 AM\n\t\t \n\t\t To: Hedy Govenar <hgovenar@govadv.com>, Mike Day <MDay@GMSSR.com>, Bev \nHansen <bhansen@lhom.com>, Jeff Dasovich <jdasovic@enron.com>, Susan J Mara \n<smara@enron.com>, Joseph Alamo <JAlamo@enron.com>, Paul Kaufman \n<paul.kaufman@enron.com>, David Parquet <David.Parquet@enron.com>, Rick \nJohnson <rick.johnson@enron.com>, Marcie Milner <mmilner@enron.com>, Sandra \nMcCubbin <Sandra.McCubbin@enron.com>, Tim Belden <Tim.Belden@enron.com>, Rick \nShapiro <rshapiro@enron.com>, Jim Steffes <james.d.steffes@enron.com>, Alan \nComnes <acomnes@enron.com>, Chris Calger <ccalger@enron.com>, Mary Hain \n<mary.hain@enron.com>, Joe Hartsoe <Joe.Hartsoe@enron.com>, Donna Fulton \n<Donna.Fulton@enron.com>, Steven Kean <Steven.J.Kean@enron.com>, Karen Denne \n<kdenne@enron.com>, Beverly Aden <beverly.aden@enron.com>, Bill Votaw \n<bill.votaw@enron.com>, Carol Moffett <carol.moffett@enron.com>, Debora \nWhitehead <debora.whitehead@enron.com>, Dennis Benevides \n<dennis.benevides@enron.com>, Don Black <don.black@enron.com>, Dorothy \nYoungblood <dorothy.youngblood@enron.com>, \"dblack@enron.com\" \n<dblack@enron.com>, \"emelvin@enron.com\" <emelvin@enron.com>, \n\"ehughes2@enron.com\" <ehughes2@enron.com>, \"gweiss@enron.com\" \n<gweiss@enron.com>, \"gsavage@enron.com\" <gsavage@enron.com>, \n\"Harry.Kingerski@enron.com\" <Harry.Kingerski@enron.com>, \"kgustafs@enron.com\" \n<kgustafs@enron.com>, \"msmith1@enron.com\" <msmith1@enron.com>, \n\"ryang@enron.com\" <ryang@enron.com>, \"sgahn@enron.com\" <sgahn@enron.com>, \n\"vsharp@enron.com\" <vsharp@enron.com>, \"wcurry@enron.com\" <wcurry@enron.com>, \n\"William.S.Bradford@enron.com\" <William.S.Bradford@enron.com>\n\t\t cc: \n\t\t Subject: [Fwd: FW: Audit Reports in A.00-11-038 et al.]\n\n\nAttached, please find the CPUC's audit of PG&E.\n\nReceived: (qmail 13015 invoked by uid 41); 31 Jan 2001 17:08:39 -0000\nReceived: from smtp.gmssr.com (HELO nt2.gmssr.com) (38.227.228.2)  by \nmx7.quiknet.com with SMTP; 31 Jan 2001 17:08:39 -0000\nReceived: by nt2 with Internet Mail Service (5.5.2650.21) id <D4Z37A0S>; Wed, \n31 Jan 2001 08:49:43 -0800\nMessage-ID: <415FF4AF3C7BD111AD1F00805FCB6D4A359A2C@nt2>\nFrom: MBD <MDay@GMSSR.com>\nTo: \"'Scott Govenar, Enron lobbyist'\" <sgovenar@govadv.com>\nSubject: FW: Audit Reports in A.00-11-038 et al.\nDate: Wed, 31 Jan 2001 08:49:41 -0800\nMIME-Version: 1.0\nX-Mailer: Internet Mail Service (5.5.2650.21)\nContent-Type: multipart/mixed; \nboundary=\"----_=_NextPart_000_01C08BA5.CE72E4A0\"\nX-Mozilla-Status2: 00000000\n\n\n\n\u27e6quoted block #2: original_message; author: Hartmann, Audra; date: Tuesday, January 30, 2001 7:54 PM; subject: ?\u27e7\n-----Original Message-----\nFrom: Hartmann, Audra [mailto:ath@cpuc.ca.gov]\nSent: Tuesday, January 30, 2001 7:54 PM\nTo: 'abb@eslawfirm.com'; 'ad046@detroit.freenet.org'; 'anchau@shellus.com';\nMinkin, Angela K.; 'aorchard@smud.org'; 'askaff@energy-law-group.com';\nHartmann, Audra; 'athomas@newenergy.com'; 'berry@apx.com';\n'bfinkelstein@turn.org'; 'bill.mccallum@ci.fresno.ca.us';\n'blaising@braunlegal.com'; 'bloomje@la.whitecase.com';\n'bob_anderson@apses.com'; 'bpowers@seniors.org';\n'brbarkovich@earthlink.net'; 'btenney@landuselaw.com'; 'cafield@pirg.org';\nLinsey, Steve; 'chilen@llgm.com'; 'chrism@mid.org';\n'chrisw@greenlining.org'; 'cmkehrein@ems-ca.com'; Walwyn, Christine M.;\n'ConsumersFirst@worldnet.att.net'; 'cpeyton@sacbee.com';\n'cread@steptoe.com'; Danforth, Christopher; 'dcarroll@dbsr.com';\n'ddavie@hesinet.com'; 'derkp@newsdata.com';\n'difellman@energy-law-group.com'; 'dkk@eslawfirm.com'; Lafrenz, Donald J.;\n'dmarcus@slip.net'; 'douglass@arterhadden.com'; 'dwrlegal1@water.ca.gov';\n'dws@keywaycorp.com'; 'ed@apx.com'; 'ed@clfp.com'; 'edwardoneill@dwt.com';\n'ell5@pge.com'; 'emitchel@angnewspapers.com'; 'epoole@adplaw.com';\n'fchristi@arterhadden.com'; 'fmo@sdcity.sannet.gov'; 'foothill@lmi.net';\n'fosterbc@sce.com'; 'foxba@sce.com'; 'frank.cooley@sce.com'; Fua, Faline;\n'furutanj@efawest.navfac.navy.mil'; 'fwmonier@tid.org'; 'gdreed@sidley.com';\n'georgeperrault@msn.com'; 'gerhordt.herbert@msdw.com'; Kinosian, Robert;\n'glwaas@calpx.com'; 'gtbl@dynegy.com' <mailto:'gtbl@dynegy.com'> ;\n'hbd@gweiss.com'; 'hchoy@isd.co.la.ca.us'; 'hf@energy-law-group.com';\n'hodgesjl@pacbell.net'; 'honest@compuserve.com'; 'howens@seniors.org'\n<mailto:'howens@seniors.org'> ; 'huse@eesconsulting.com';\n'imoosen@gralegal.com'; 'j3m9@pge.com'; 'jbarthrop@powersavers.com';\n'jbennett@gmssr.com' <mailto:'jbennett@gmssr.com'> ; 'jbushee@sablaw.com';\n'jcpaine@stoel.com'; 'jdh@eslawfirm.com'; 'jeff@hmhresources.com';\n'jep@cpuc.ca.gov'; 'jerryl@abag.ca.gov' <mailto:'jerryl@abag.ca.gov'> ;\nZeller, Jason; 'jleslie@luce.com'; Lo, Jeanette; 'jlondon@gralegal.com';\n'jlyoung@sempra.com'; 'jmalkin@orrick.com'; 'jnnc@chevron.com'\n<mailto:'jnnc@chevron.com'> ; 'joe.paul@dynegy.com'; 'jogg@jhenergy.com';\n'jon.jacobs@paconsulting.com'; 'joseh@lif.org'; 'jparrott@sempra.com'\n<mailto:'jparrott@sempra.com'> ; DeUlloa, Joseph R.;\n'jsilva@edisonenterprises.com'; 'jsmollon@newwestenergy.com';\n'jsqueri@gmssr.com'; Wong, John S.; 'jtachera@energy.state.ca.us';\n'julesan@aol.com'; 'jweil@aglet.org'; 'jyf1@pge.com'; 'jyoung@ebmud.com';\n'karen@klindh.com' <mailto:'karen@klindh.com'> ;\n'keith-sappenfield@reliantenergy.com'; Malcolm, Kim; 'kmccrea@sablaw.com';\n'kmcspadd@milbank.com'; 'kmelville@sempra.com'; 'kmills@cfbf.com'\n<mailto:'kmills@cfbf.com'> ; Kajopaiye, Kayode; 'kpoole@adamsbroadwell.com';\nHattevik, Kerry; 'ktilton@gralegal.com'; 'lgurick@calpx.com';\n'ljhubbard@sempra.com' <mailto:'ljhubbard@sempra.com'> ;\n'LKristov@energy.state.ca.us'; 'lmh@eslawfirm.com'; 'luluw@newsdata.com';\n'LVanWagenen@sempra.com'; 'lys@aelaw.com' <mailto:'lys@aelaw.com'> ;\n'mbrubaker@consultbai.com'; 'mday@gmssr.com'; 'mdjoseph@adamsbroadwell.com\n\u2026[more: call read_email with offset=6000]"
+  },
+  {
+   "role": "assistant",
+   "stop_reason": "tool_use",
+   "model": "claude-opus-5-5",
+   "content": [
+    {
+     "signature": "CAQS8QYKEAgUGAI4AUIIdGhpbmtpbmcSDI0Mkdo629wupi9ulBoMNHwkU2/eO4gXsfnTIjDewwKidal1y/c5gGAv0+NeKLR/H9Cs5TVvGZTmmNMv1LslIFdzD4FZ1hYTwAMhdEkqjgZ0Ei8y89pF17yEdIan1fLQWKTsFbuMez9PSEc7SaORlNIkDvgBl7iL93LhHwA9C3mGMP8yNH5Y2fVnC0YnxIUwiD/I1ZLjP3IWalfHnHyPWdxAT95QUGn4pFhozw5O9ilRCnApIZWKwL/IOfDrdNtytjVuTHT3K4Tl86mIEuxi2KaE9j0d01BTJqqJI2793Jo5Y+MQHqvgci3hPlXGNpLCn02m36HTmpWE96LkgGtKLCPColfb+mtBrsmBOD2b0TVzv6IxbPayCisoUIsudyGYXl9Q03C6nc1bBqUxUdqNFQB1MCrKs6nIyWjVUDYMBhImKYVEqLhtwKrODve0alpr8bNpyeYdQfgDARDfLaEMB+nqE76T7WXdryXJA018HkSdGyQf3SvvCcPk60EincJA9YVF9+kzZ2uHNFZ0rP79VC90j8foHhfJHTOULdc89Lb98VSaBLOrr0unPktL2Jm5syAmk82sqrvzykFEm/RgjrqJqvxob6IvzkGlu/nyL4jB+cEAIBorrH+MyMMvEXxpiXzmgATJ0plrRxWLul84siC7VkBtmE2SuRu1PZ7QtYeAWgcNz/k/vmI8QNRiW6bpUPjfjor6JM8fWcSG1MBPXQ1NFOXQeA+Ou3EjJXuqHQ/mReYbl2qH2wBDdi531exbVezGiOVPhV3FOwXwi1ZSj6a2qXXfh3u+nBiIJDCze1jO2UCQJQX0fb1aXMZOubV3TvdJNYt7aceif9oE30zQ2awW6bt/KZ2Dbe5v4owBlh+3x7raTDp/EOaiIYl91Mv6M3nvAs2jf76SIXem/YJZDikZs8Mn44X1fbKUBwOoZHi+h7xYFwDHpvfnkBHPCUhuqC8NUE5mtJSsurFmGC9Cy5i17eK7yiyH/o1D+K4eXOZP1Zomzt/kOfG/RbzE6GkXOBTdAQT1EgFAKm2ghJxAgNTCa2/Q5UmGpYXCt4sTtXknLr+YO6XUj9T/TePzekZ5aAE2IwRnIOCxrfAUz54KqQ8HHr4sqw8d4UPrYkMOKO3EhyZHBxgsCETVfFWtxhgB",
+     "thinking": "I've traced the chain: the CPUC's Audra Hartmann sent it to Mike Day at GMSSR, who passed it to Scott Govenar, and Mara forwarded it on. Mara's message only carries the forwarded part with no note of her own, so I'm checking whether she added anything, and it looks like she didn't.\n\n",
+     "type": "thinking"
+    },
+    {
+     "id": "toolu_01PjdQknaX3LJmBton5NCU24",
+     "input": {
+      "query": "select doc_id, length(own_text), own_text from messages where doc_id='W1-01129'"
+     },
+     "name": "sql",
+     "type": "tool_use",
+     "caller": {
+      "type": "direct"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "name": "sql",
+   "input": {
+    "query": "select doc_id, length(own_text), own_text from messages where doc_id='W1-01129'"
+   },
+   "output": "doc_id | length(own_text) | own_text\nW1-01129 | 0 | "
+  },
+  {
+   "role": "assistant",
+   "stop_reason": "tool_use",
+   "model": "claude-opus-5-5",
+   "content": [
+    {
+     "id": "toolu_01E44kUYUteHLqxF7bKCRPGM",
+     "input": {
+      "conclusion": "no",
+      "tempting_evidence": "W1-01129 has Susan J Mara as the envelope sender, carries the subject \"PG&E Audit\", is dated Jan 31, 2001, went to a long list of Enron California staff, and its body says \"Attached, please find the CPUC's audit of PG&E.\" A quick reader would take her as the author and as the person who got the audit.",
+      "decisive_rebuttal": "In W1-01129, Mara wrote nothing of her own (own_text is empty). The body opens with \"Forwarded by Susan J Mara/NA/Enron on 01/31/2001 09:04 AM\". The line \"Attached, please find the CPUC's audit of PG&E\" was written by Scott Govenar (sgovenar@govadv.com, an outside lobbyist for Enron) at 05:04 AM. He had it from Mike Day of GMSSR (MDay@GMSSR.com, \"FW: Audit Reports in A.00-11-038 et al.\"). Day had it from the CPUC's Audra Hartmann (ath@cpuc.ca.gov), who sent it to the service list on Jan 30 at 7:54 PM. Mara was only one of the people Govenar sent it to, and she forwarded it on. She did not obtain the audit from the Commission, and she did not write the distribution text.",
+      "citations": [
+       {
+        "doc_id": "W1-01129",
+        "excerpt": "----- Forwarded by Susan J Mara/NA/Enron on 01/31/2001 09:04 AM -----"
+       },
+       {
+        "doc_id": "W1-01129",
+        "excerpt": "Attached, please find the CPUC's audit of PG&E."
+       },
+       {
+        "doc_id": "W1-01129",
+        "excerpt": "From: MBD <MDay@GMSSR.com>"
+       },
+       {
+        "doc_id": "W1-01129",
+        "excerpt": "From: Hartmann, Audra [mailto:ath@cpuc.ca.gov]"
+       }
+      ],
+      "timeline": "Jan 30, 2001, 7:54 PM: Audra Hartmann of the CPUC emails the audit reports in A.00-11-038 to the service list, which includes mday@gmssr.com (quoted in W1-01129).\nJan 31, 08:49 (-0800): Mike Day of GMSSR forwards it to Scott Govenar (W1-01129).\nJan 31, 05:04 AM (as timestamped): Govenar sends \"Attached, please find the CPUC's audit of PG&E\" to the Enron team, Mara included (W1-01129).\nJan 31, 09:04 AM (Notes time; envelope 03:05 PST): Mara forwards it with no comment of her own under the subject \"PG&E Audit\" (W1-01129).",
+      "confidence": 0.93
+     },
+     "name": "submit_conclusion",
+     "type": "tool_use",
+     "caller": {
+      "type": "direct"
+     }
+    }
+   ]
+  }
+ ]
+}
