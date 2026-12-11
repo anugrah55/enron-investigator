@@ -432,9 +432,14 @@ SUBMIT_SPEC = {
         "properties": {
             "conclusion": {"type": "string", "enum": ["yes", "no", "insufficient_evidence"]},
             "tempting_evidence": {"type": "string",
-                                  "description": "The strongest evidence for the wrong reading, with doc_ids."},
+                                  "description": ("2-4 full sentences: the strongest evidence for the wrong reading, "
+                                                  "naming doc_ids and what they say. Read on its own by the court: "
+                                                  "never 'see above', 'x', 'n/a' or a placeholder.")},
             "decisive_rebuttal": {"type": "string",
-                                  "description": "The evidence that settles it (or shows the record cannot), with doc_ids."},
+                                  "description": ("2-5 full sentences: the evidence that settles the question (or shows "
+                                                  "the record cannot), naming doc_ids, authors, dates and what they "
+                                                  "say. Read on its own: never 'see above', 'x', 'n/a' or a "
+                                                  "placeholder.")},
             "citations": {
                 "type": "array",
                 "items": {
@@ -448,7 +453,8 @@ SUBMIT_SPEC = {
                     "required": ["doc_id", "excerpt"],
                 },
             },
-            "timeline": {"type": "string", "description": "Minimal dated timeline, oldest first, with doc_ids."},
+            "timeline": {"type": "string",
+                         "description": "Minimal dated timeline, oldest first, one line per event, with doc_ids."},
             "confidence": {"type": "number", "description": "0.0-1.0"},
         },
         "required": ["conclusion", "tempting_evidence", "decisive_rebuttal", "citations", "timeline", "confidence"],

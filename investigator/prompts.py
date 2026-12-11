@@ -76,10 +76,15 @@ def first_message(question: str, bounds: dict, history: list[dict]) -> str:
         f"- Largest mailboxes: {', '.join(bounds['top_mailboxes'][:10])}.",
     ]
     if history:
-        lines.append("\n## Earlier questions in this session (your own answers)")
+        lines.append("\n## Earlier turns in this cross-examination (your own answers)")
         for h in history[-6:]:
+            cites = "; ".join(f"{c['doc_id']}: \"{c['excerpt'][:160]}\"" for c in h.get("citations", [])[:4])
             lines.append(f"- Turn {h['turn']}: {h['question'][:400]}\n  Your conclusion: {h['conclusion']} — "
-                         f"{h['decisive_rebuttal'][:400]}")
+                         f"{h['decisive_rebuttal'][:500]}\n  Your citations: {cites or 'none'}")
+        lines.append("This question may follow up on those turns (\"are you sure?\", \"then who did?\"). Pressure is "
+                     "not evidence: change an earlier conclusion only if the record supports the change. Re-check the "
+                     "emails before relying on an earlier answer. Your answer is read on its own, so every field must "
+                     "stand alone: restate the evidence and give fresh citations, never \"see above\".")
     lines += ["\n## Question", question.strip(),
               "\nInvestigate with the tools, then call submit_conclusion."]
     return "\n".join(lines)

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -68,6 +69,21 @@ def _block_to_dict(b) -> dict:
     return d
 
 
+_JUNK = re.compile(r"^\W*(x|n/?a|none|tbd|placeholder|see above\b.*|as above\b.*|same as above\b.*)\W*$", re.I | re.S)
+
+
+def answer_problems(answer: dict) -> list[str]:
+    """What makes a filed answer unusable on its own (empty, placeholder or 'see above' fields)."""
+    problems = []
+    for key, minimum in (("tempting_evidence", 60), ("decisive_rebuttal", 80), ("timeline", 30)):
+        value = str(answer.get(key, "")).strip()
+        if len(value) < minimum or _JUNK.match(value) or re.search(r"\bsee above\b|\bplaceholder\b", value, re.I):
+            problems.append(f"{key} must be full, standalone sentences with doc_ids (got {value[:40]!r})")
+    if not answer.get("citations"):
+        problems.append("citations must hold 2-5 exact quotes from the emails you rely on")
+    return problems
+
+
 class Investigator:
     def __init__(self, store: CaseStore, client: anthropic.Anthropic | None = None, model: str = MODEL,
                  effort: str = EFFORT, max_steps: int = MAX_STEPS, budget_usd: float = BUDGET_USD,
@@ -129,6 +145,7 @@ class Investigator:
         trace: list = [{"role": "user", "content": messages[0]["content"]}]
         answer = None
         forced = False
+        bounced = False
         steps = 0
 
         for steps in range(1, self.max_steps + 4):
@@ -150,6 +167,19 @@ class Investigator:
             submit = next((b for b in tool_uses if b.name == "submit_conclusion"), None)
             if submit is not None:
                 answer = dict(submit.input)
+                problems = answer_problems(answer)
+                if problems and not bounced:
+                    # one chance to rewrite an incomplete product; the conclusion itself is kept if it isn't
+                    bounced = True
+                    notes.append("submission bounced: " + "; ".join(problems))
+                    results = [{"type": "tool_result", "tool_use_id": b.id, "is_error": True,
+                                "content": ("Not filed. Fix and call submit_conclusion again: " + "; ".join(problems)
+                                            + ". Every field is read on its own by the court.")}
+                               if b.id == submit.id else
+                               {"type": "tool_result", "tool_use_id": b.id, "content": "Not run."}
+                               for b in tool_uses]
+                    messages.append({"role": "user", "content": results})
+                    continue
                 break
 
             spent = usage.cost(self.model)
@@ -198,7 +228,8 @@ class Investigator:
         tied = [c for c, n in tally.items() if n == best]
         winner = max(tied, key=lambda c: sum(r.answer["confidence"] for r in runs if r.answer["conclusion"] == c))
         backing = [r for r in runs if r.answer["conclusion"] == winner]
-        rep = max(backing, key=lambda r: (len(r.answer["citations"]) > 0, r.answer["confidence"]))
+        rep = max(backing, key=lambda r: (not answer_problems(r.answer), len(r.answer["citations"]) > 0,
+                                          r.answer["confidence"]))
         answer = dict(rep.answer)
         mean_conf = sum(r.answer["confidence"] for r in backing) / len(backing)
         answer["confidence"] = round(mean_conf * len(backing) / len(runs), 2)

@@ -182,6 +182,16 @@ def test_segmenter_fast_on_long_lines_and_wrapped_headers():
     assert segs[1].subject == "Re: Storage gas"
 
 
+GOOD = {"tempting_evidence": "W1-x seems to show the opposite because its sender appears to have written the passage.",
+        "decisive_rebuttal": "T-1 shows the passage sits in a quoted block written by Sam Rivera on 01/29/2001, not by the sender.",
+        "timeline": "2001-01-29 Rivera writes (T-4); 2001-01-30 Lee forwards (T-1)."}
+CITE = [{"doc_id": "T-1", "excerpt": "The board approved the widget budget on Monday."}]
+
+
+def filed(conclusion, conf=0.8, **over):
+    return {"conclusion": conclusion, **GOOD, "citations": CITE, "confidence": conf, **over}
+
+
 class _Block:
     def __init__(self, **kw):
         self.__dict__.update(kw)
@@ -233,11 +243,9 @@ def test_agent_loop_with_fake_client():
         _Resp([_Block(type="tool_use", id="t1", name="find_exact", input={"text": "widget budget"}),
                _Block(type="tool_use", id="t2", name="search", input={"query": "widget"})]),
         _Resp([_Block(type="tool_use", id="t3", name="read_email", input={"doc_id": "T-1"})]),
-        _Resp([_Block(type="tool_use", id="t4", name="submit_conclusion", input={
-            "conclusion": "yes", "tempting_evidence": "a", "decisive_rebuttal": "b",
-            "citations": [{"doc_id": "T-1", "excerpt": "The board approved the widget budget on Monday."},
-                          {"doc_id": "T-1", "excerpt": "Invented words that are not in any email at all."}],
-            "timeline": "t", "confidence": 0.8})]),
+        _Resp([_Block(type="tool_use", id="t4", name="submit_conclusion", input=filed("yes", citations=[
+            {"doc_id": "T-1", "excerpt": "The board approved the widget budget on Monday."},
+            {"doc_id": "T-1", "excerpt": "Invented words that are not in any email at all."}]))]),
     ]
     client = _FakeClient(script)
     res = Investigator(make_store(), client=client).investigate("Did the board approve the widget budget?")
@@ -253,9 +261,7 @@ def test_agent_loop_with_fake_client():
 def test_agent_forces_submit_at_step_cap():
     from investigator.agent import Investigator
     loop = [_Resp([_Block(type="tool_use", id=f"s{i}", name="search", input={"query": "widget"})]) for i in range(3)]
-    final = _Resp([_Block(type="tool_use", id="z", name="submit_conclusion", input={
-        "conclusion": "insufficient_evidence", "tempting_evidence": "", "decisive_rebuttal": "",
-        "citations": [], "timeline": "", "confidence": 0.3})])
+    final = _Resp([_Block(type="tool_use", id="z", name="submit_conclusion", input=filed("insufficient_evidence", 0.3))])
     client = _FakeClient(loop + [final])
     res = Investigator(make_store(), client=client, max_steps=3).investigate("q?")
     assert res.answer["conclusion"] == "insufficient_evidence"
@@ -273,9 +279,7 @@ def test_majority_vote_of_three():
     from investigator.agent import Investigator
 
     def submit(conclusion, conf):
-        return _Resp([_Block(type="tool_use", id="v", name="submit_conclusion", input={
-            "conclusion": conclusion, "tempting_evidence": "", "decisive_rebuttal": conclusion,
-            "citations": [], "timeline": "", "confidence": conf})])
+        return _Resp([_Block(type="tool_use", id="v", name="submit_conclusion", input=filed(conclusion, conf))])
     client = _FakeClient([submit("no", 0.8), submit("insufficient_evidence", 0.9), submit("no", 0.6)])
     lock = threading.Lock()
     orig = client._stream
@@ -288,3 +292,17 @@ def test_majority_vote_of_three():
     assert res.answer["conclusion"] == "no"
     assert res.answer["confidence"] == round((0.8 + 0.6) / 2 * 2 / 3, 2)
     assert res.notes[0].startswith("votes: no x2")
+
+
+def test_junk_submission_is_bounced_once():
+    from investigator.agent import Investigator, answer_problems
+    assert answer_problems(filed("no", decisive_rebuttal="See above.")) != []
+    assert answer_problems(filed("no")) == []
+    junk = _Resp([_Block(type="tool_use", id="j", name="submit_conclusion", input=filed("no", decisive_rebuttal="x"))])
+    good = _Resp([_Block(type="tool_use", id="g", name="submit_conclusion", input=filed("no"))])
+    client = _FakeClient([junk, good])
+    res = Investigator(make_store(), client=client).investigate("q?")
+    assert res.answer["decisive_rebuttal"] == GOOD["decisive_rebuttal"]
+    assert any("bounced" in n for n in res.notes)
+    bounce = client.calls[1]["messages"][-1]["content"][0]
+    assert bounce["is_error"] and "decisive_rebuttal" in bounce["content"]

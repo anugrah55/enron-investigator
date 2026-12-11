@@ -82,7 +82,7 @@ def query(payload: dict) -> JSONResponse:
     with SESSIONS_LOCK:
         SESSIONS.setdefault(session_id, []).append({
             "turn": turn, "question": question, "conclusion": answer["conclusion"],
-            "decisive_rebuttal": answer["decisive_rebuttal"]})
+            "decisive_rebuttal": answer["decisive_rebuttal"], "citations": answer["citations"]})
     return JSONResponse(answer)
 
 

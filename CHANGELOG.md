@@ -32,3 +32,12 @@ Each change and the general reason for it. No change encodes a fact or answer ab
   matched on 28/30, with both differences being no vs insufficient_evidence. This is the repository's
   default and its named submission. The configuration was not chosen by leaderboard score: the
   single-run Haiku submission scored 1.00 public, but voting is kept for reproducibility.
+- Docker check: `docker compose up --build` reads the key from an optional `.env` and passes
+  `INVESTIGATOR_VOTES` through. A dev question answered over HTTP against the container was correct.
+- Follow-up turns: a three-turn session ("then who did write it?", "are you sure?") got the right
+  conclusions, but later answers said "See above". Earlier turns now carry their citations into the
+  context, and the prompt requires standalone fields and says pressure is not evidence.
+- Answer quality: the saved Haiku runs had 4-12 answers per run with junk fields ("x", "n/a", "See
+  above", "placeholder"); Opus had none. Field descriptions now ask for full standalone sentences. A
+  filed answer with junk fields or no citations is bounced once with the problems named, and voting
+  prefers a complete answer among the majority.
