@@ -165,3 +165,18 @@ def test_http_contract_without_llm(monkeypatch):
     assert c.post("/ingest", json={"emails": items}).json() == {"status": "ok", "ingested": 1}
     r = c.post("/query", json={"session_id": "s", "turn": 1, "question": "Did it happen?"}).json()
     assert set(r) == {"conclusion", "tempting_evidence", "decisive_rebuttal", "citations", "timeline", "confidence"}
+
+
+def test_segmenter_fast_on_long_lines_and_wrapped_headers():
+    import time
+    long_line = ("word " * 1200) + "on 12/12/2000 10:00 AM"
+    body = "Hi\n" + long_line + "\n" + OUTLOOK_BODY
+    t = time.time()
+    segs = segment_body(body * 5, "x", "y", "z")
+    assert time.time() - t < 0.5
+    assert any(s.kind == "original_message" for s in segs)
+    notes = ("Thanks.\n\nTerry Hill\n01/11/2001 11:40 AM\nTo: Ann Lee/ET&S/Enron@ENRON, Bo \n"
+             "Wu/ET&S/Enron@ENRON\ncc: Cy Ng/HOU/ECT@ECT \n\nSubject: Re: Storage gas\n\nSee attached.\n")
+    segs = segment_body(notes, "x", "y", "z")
+    assert segs[1].kind == "notes_reply" and segs[1].author == "Terry Hill"
+    assert segs[1].subject == "Re: Storage gas"

@@ -25,8 +25,9 @@ _X_ADDR = re.compile(r"\s*</?O=[^>]*>", re.I)  # "Geaccone, Tracy </O=ENRON/OU=N
 def clean_display_name(value: str) -> str:
     """'Geaccone, Tracy </O=ENRON/...>' -> 'Geaccone, Tracy'."""
     value = _X_ADDR.sub("", value or "")
-    value = re.sub(r"<[^>]*>", "", value)
-    return re.sub(r"\s+", " ", value).strip().strip('"').strip()
+    addr = re.search(r"<([^>@\s]+@[^>\s]+)>", value)
+    name = re.sub(r"\s+", " ", re.sub(r"<[^>]*>", "", value)).strip().strip('"').strip()
+    return name or (addr.group(1) if addr else "")
 
 
 def split_addresses(value: str) -> list[str]:
@@ -83,6 +84,7 @@ _RE_DATE_LINE = re.compile(r"^\s*(?P<date>" + _DATE_US + r")\s*$")
 _RE_ONE_LINE_NOTES = re.compile(  # 'Molly Sample 10/23/2001 04:33 PM   To: Jon ...  Subject: ...'
     r"^\s*(?P<who>[^\t\n]{2,60}?)\s+(?P<date>" + _DATE_US + r")\s+To:\s*(?P<to>.*?)\s+cc:.*?Subject:\s*(?P<subject>.*?)\s*$",
     re.I)
+MAX_HEADER_LINE = 400
 _RE_HEADER_FIELD = re.compile(r"^\s*>?\s*(From|Sent|Date|To|Cc|Subject)\s*:\s*(.*)$", re.I)
 
 
@@ -99,23 +101,42 @@ class Segment:
     end: int = 0
 
 
-def _scan_header(lines: list[str], i: int, limit: int = 8) -> tuple[dict, int]:
-    """Read 'From:/Sent:/To:/Cc:/Subject:' style lines starting at i."""
+def _scan_header(lines: list[str], i: int, limit: int = 30) -> tuple[dict, int]:
+    """Read 'From:/Sent:/To:/Cc:/Subject:' style lines starting at i.
+
+    Handles wrapped To/Cc lists (continuation lines with or without indentation)
+    and blank lines between header fields, as Lotus Notes exports have them.
+    """
     fields: dict[str, str] = {}
     j = i
-    while j < len(lines) and j < i + limit:
+    last_key = ""
+    stop = min(len(lines), i + limit)
+    while j < stop:
         line = lines[j]
+        if len(line) > MAX_HEADER_LINE:
+            break
         m = _RE_HEADER_FIELD.match(line)
         if m:
             key = m.group(1).lower()
-            fields.setdefault("sent" if key == "date" else key, m.group(2).strip())
+            key = "sent" if key == "date" else key
+            if key in fields and key != "cc":
+                break  # a second header block starts
+            fields.setdefault(key, m.group(2).strip())
+            last_key = key
             j += 1
-            # continuation lines of To/Cc
-            while j < len(lines) and lines[j].startswith(("\t", "     ")) and not _RE_HEADER_FIELD.match(lines[j]) \
-                    and lines[j].strip() and key in ("to", "cc"):
-                j += 1
+            if key == "subject":
+                break
             continue
-        if not line.strip() and not fields:
+        if not line.strip():
+            # skip blank lines only if another header field follows soon
+            k = j
+            while k < stop and not lines[k].strip():
+                k += 1
+            if k < stop and _RE_HEADER_FIELD.match(lines[k]) and (fields or k - i <= 3):
+                j = k
+                continue
+            break
+        if last_key in ("to", "cc"):  # wrapped address list
             j += 1
             continue
         break
@@ -136,6 +157,9 @@ def segment_body(body: str, envelope_from: str, envelope_date: str, subject: str
     pending_forwarder = ""
     while i < len(lines):
         line = lines[i]
+        if len(line) > MAX_HEADER_LINE:  # header lines are short; long lines are prose (and slow to regex)
+            i += 1
+            continue
         m = _RE_FORWARDED_BY.match(line)
         if m:
             # The embedded header normally follows within a few lines.
@@ -144,7 +168,7 @@ def segment_body(body: str, envelope_from: str, envelope_date: str, subject: str
             while k < len(lines) and not lines[k].strip():
                 k += 1
             author, adate, asubj, end = "", "", "", k
-            if k < len(lines):
+            if k < len(lines) and len(lines[k]) <= MAX_HEADER_LINE:
                 m1 = _RE_ONE_LINE_NOTES.match(lines[k])
                 m2 = _RE_NAME_ON_DATE.match(lines[k])
                 if m1:
@@ -185,7 +209,7 @@ def segment_body(body: str, envelope_from: str, envelope_date: str, subject: str
                 i = end
                 continue
         if i > 0 and i + 1 < len(lines) and line.strip() and len(line.strip()) < 70 \
-                and _RE_DATE_LINE.match(lines[i + 1]):
+                and len(lines[i + 1]) < 80 and _RE_DATE_LINE.match(lines[i + 1]):
             f, end = _scan_header(lines, i + 2)
             if f.get("to") or f.get("subject"):
                 bounds.append((i, "notes_reply", clean_display_name(line.strip()),
