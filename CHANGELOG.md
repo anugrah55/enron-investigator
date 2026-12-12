@@ -51,3 +51,7 @@ Each change and the general reason for it. No change encodes a fact or answer ab
   once, and the prompt's coverage rule says silence is not a documented failure. "Still pending"
   must be at or near the record's end, as in the published example. Dev: 11/12, then 12/12. The
   three pending-at-the-end "no" cases stayed unanimous.
+- Final-pipeline reproducibility was 27/30 (Docker run vs a Python rerun of commit 1f67e55), the bare
+  minimum. Every flip was a question whose three votes split 2-1. Split votes now add four more
+  investigations (majority of seven, `INVESTIGATOR_VOTES_MAX=7`). Unanimous questions still stop at
+  three, so this costs about $0.10 per full run.

@@ -22,6 +22,7 @@ MAX_STEPS = int(os.environ.get("INVESTIGATOR_MAX_STEPS", "18"))
 BUDGET_USD = float(os.environ.get("INVESTIGATOR_BUDGET_USD", "0.15"))
 TIME_LIMIT_S = float(os.environ.get("INVESTIGATOR_TIME_LIMIT_S", "420"))
 VOTES = int(os.environ.get("INVESTIGATOR_VOTES", "3"))
+VOTES_MAX = int(os.environ.get("INVESTIGATOR_VOTES_MAX", "7"))
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 # $ per million tokens: input, output, cache read, cache write (5-minute TTL).
@@ -224,17 +225,26 @@ class Investigator:
         return Result(answer=answer, usage=usage, cost_usd=round(usage.cost(self.model), 4), steps=steps,
                       seconds=round(time.time() - t0, 1), trace=trace, notes=notes)
 
-    def investigate_vote(self, question: str, history: list[dict] | None = None, votes: int = VOTES) -> Result:
+    def investigate_vote(self, question: str, history: list[dict] | None = None, votes: int = VOTES,
+                         max_votes: int = VOTES_MAX) -> Result:
         """Run `votes` independent investigations in parallel and return the majority conclusion.
 
-        Single runs flip on borderline no / insufficient_evidence calls; a majority of three is
-        steadier. The returned product is the most confident run among those in the majority.
+        Single runs flip on borderline no / insufficient_evidence calls; a majority is steadier. If the
+        first `votes` runs disagree, more runs are added up to `max_votes`, so only contested questions
+        pay for the extra investigations. The returned product comes from the most complete and confident
+        run among those in the majority.
         """
         if votes <= 1:
             return self.investigate(question, history)
         t0 = time.time()
-        with ThreadPoolExecutor(max_workers=votes) as pool:
-            runs = list(pool.map(lambda _: self.investigate(question, history), range(votes)))
+
+        def batch(n: int) -> list[Result]:
+            with ThreadPoolExecutor(max_workers=n) as pool:
+                return list(pool.map(lambda _: self.investigate(question, history), range(n)))
+
+        runs = batch(votes)
+        if len({r.answer["conclusion"] for r in runs}) > 1 and max_votes > votes:
+            runs += batch(max_votes - votes)
         tally = Counter(r.answer["conclusion"] for r in runs)
         best = max(tally.values())
         tied = [c for c, n in tally.items() if n == best]

@@ -291,7 +291,8 @@ def test_majority_vote_of_three():
         with lock:
             return orig(**kw)
     client.messages = _Block(stream=locked)
-    res = Investigator(make_store(), client=client, model="claude-haiku-5-5").investigate_vote("q?", votes=3)
+    res = Investigator(make_store(), client=client, model="claude-haiku-5-5").investigate_vote("q?", votes=3,
+                                                                                              max_votes=3)
     assert res.answer["conclusion"] == "no"
     assert res.answer["confidence"] == round((0.8 + 0.6) / 2 * 2 / 3, 2)
     assert res.notes[0].startswith("votes: no x2")
@@ -317,3 +318,27 @@ def test_conclusion_must_fit_evidence_kind():
     assert answer_problems(filed("insufficient_evidence", evidence_kind="documented_not_happened"))
     assert not answer_problems(filed("insufficient_evidence", evidence_kind="trail_stops"))
     assert not answer_problems(filed("no", evidence_kind="not_an_outcome_question"))
+
+
+def test_split_vote_escalates_to_more_runs():
+    import threading
+    from investigator.agent import Investigator
+
+    def submit(conclusion):
+        return _Resp([_Block(type="tool_use", id="v", name="submit_conclusion", input=filed(conclusion))])
+    seq = ["no", "insufficient_evidence", "no", "insufficient_evidence", "insufficient_evidence",
+           "insufficient_evidence", "no"]
+    client = _FakeClient([submit(c) for c in seq])
+    lock = threading.Lock()
+    orig = client._stream
+
+    def locked(**kw):
+        with lock:
+            return orig(**kw)
+    client.messages = _Block(stream=locked)
+    res = Investigator(make_store(), client=client).investigate_vote("q?", votes=3, max_votes=7)
+    assert res.answer["conclusion"] == "insufficient_evidence"
+    assert res.notes[0] == "votes: insufficient_evidence x4, no x3"
+    unanimous = _FakeClient([submit("yes")] * 3)
+    res = Investigator(make_store(), client=unanimous).investigate_vote("q?", votes=3, max_votes=7)
+    assert res.notes[0] == "votes: yes x3"

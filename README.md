@@ -35,6 +35,7 @@ Environment variables:
 | `INVESTIGATOR_BUDGET_USD` | `0.15` | API spend per question before a forced answer |
 | `INVESTIGATOR_TIME_LIMIT_S` | `420` | seconds per question before a forced answer |
 | `INVESTIGATOR_VOTES` | `3` | independent investigations per question; the majority conclusion wins |
+| `INVESTIGATOR_VOTES_MAX` | `7` | if the first votes disagree, more are added up to this many |
 | `TRACE_DIR` | unset | if set, writes one JSON trace per question (tool calls, results, thinking summaries, cost) |
 
 Pinned versions: Python 3.12, `anthropic==2.20.0`, `fastapi==0.167.0`, `uvicorn==0.56.0` (see `requirements.txt`).
