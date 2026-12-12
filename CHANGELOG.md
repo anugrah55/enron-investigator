@@ -60,3 +60,7 @@ Each change and the general reason for it. No change encodes a fact or answer ab
   nothing, or outlives the question is dropped from the tally instead of counting as
   insufficient_evidence. Every question finishes within a 540 s deadline (the evaluator allows
   600 s), escalation included.
+- Final run (commit 2c3b70e, through `docker compose up --build`): $0.49, Kaggle private 0.95, public
+  0.90. A plain-Python rerun of the same commit matched it 30/30. Named as the submission because the
+  repository reproduces it. Commit 1f67e55 scored 1.00 public, but the final code matches that run
+  on only 27/30.

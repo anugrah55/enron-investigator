@@ -36,6 +36,7 @@ Environment variables:
 | `INVESTIGATOR_TIME_LIMIT_S` | `420` | seconds per question before a forced answer |
 | `INVESTIGATOR_VOTES` | `3` | independent investigations per question; the majority conclusion wins |
 | `INVESTIGATOR_VOTES_MAX` | `7` | if the first votes disagree, more are added up to this many |
+| `INVESTIGATOR_QUESTION_DEADLINE_S` | `540` | hard limit per question, votes included (the evaluator allows 600) |
 | `TRACE_DIR` | unset | if set, writes one JSON trace per question (tool calls, results, thinking summaries, cost) |
 
 Pinned versions: Python 3.12, `anthropic==2.20.0`, `fastapi==0.167.0`, `uvicorn==0.56.0` (see `requirements.txt`).
@@ -51,24 +52,35 @@ python scripts/run_eval.py --spawn --out runs/repro
 # -> runs/repro/submission.csv, answers.jsonl, summary.json (cost), traces/, server.log
 ```
 
-A full run of all 30 questions takes about 4–5 minutes and costs about **$0.40–0.50** on the default
-setup (Claude Haiku 5.5, three votes per question). Model output varies a little from run to run (Rule 4 asks for 27 of 30 matching
-conclusions); see the reproducibility row below.
+A full run of all 30 questions takes about 5 minutes and costs about **$0.50** on the default setup
+(Claude Haiku 5.5, three votes per question, seven when the first three disagree).
 
-| Run (one clean end-to-end HTTP run each) | Model | Cost | Kaggle public | Kaggle private |
+**Submitted run:** `runs/submitted/haiku-5-5-final_2c3b70e`, produced by the final commit through
+`docker compose up --build`. It is the Kaggle late submission described as "enron-investigator commit
+2c3b70e (final) ..." and scored **0.95 private, 0.90 public**.
+
+**Reproducibility:** a second run of the same commit through plain Python
+(`runs/reproducibility/haiku-5-5-final_2c3b70e_rerun`) matched the submitted conclusions on **30/30**.
+
+Earlier versions, kept for comparison (each is one clean end-to-end HTTP run):
+
+| Run | Setup | Cost | Kaggle public | Kaggle private |
 |---|---|---|---|---|
-| `runs/submitted/haiku-5-5-vote3_2bf94f9` (**this repo's default**) | `claude-haiku-5-5`, medium, majority of 3 | $0.39 | 0.90 | 0.95 |
-| `runs/submitted/haiku-5-5_d6622ee` | `claude-haiku-5-5`, medium, single run | $0.149 | 1.00 | 0.95 |
-| `runs/submitted/opus-5-5_49a3a75` | `claude-opus-5-5`, medium, single run | $3.07 | 1.00 | 0.95 |
+| `runs/submitted/haiku-5-5-final_2c3b70e` (**final**) | Haiku 5.5, 3-7 votes, evidence-kind check | $0.49 | 0.90 | 0.95 |
+| `runs/scratch` only, commit 1f67e55 | Haiku 5.5, 3 votes, evidence-kind check | $0.47 | 1.00 | 0.95 |
+| `runs/submitted/haiku-5-5-vote3_2bf94f9` | Haiku 5.5, 3 votes | $0.39 | 0.90 | 0.95 |
+| `runs/submitted/haiku-5-5_d6622ee` | Haiku 5.5, single run | $0.15 | 1.00 | 0.95 |
+| `runs/submitted/opus-5-5_49a3a75` | Opus 5.5, single run | $3.07 | 1.00 | 0.95 |
 
-Reproducibility (rerunning the same commit, `runs/reproducibility/`): the default voting setup matched its
-submitted conclusions on **28/30**. A single Haiku run matched on 27/30. Every disagreement is a
-borderline `no` vs `insufficient_evidence` call.
-
-Kaggle submission produced by this repository: the late submission described as
-"enron-investigator commit 2bf94f9 - claude-haiku-5-5, effort medium, majority of 3 votes per question ...".
-Each run folder holds `submission.csv`, every `/query` response, per-question cost and steps, the
+The public split is only 10 questions, so 0.90 vs 1.00 is one answer. The final version was chosen for
+reproducibility, not for leaderboard score: earlier versions reproduced only 27-28 of 30 conclusions on a
+rerun. Each run folder holds `submission.csv`, every `/query` response, per-question cost and steps, the
 server log and a full trace for each question.
+
+**Follow-up turns.** `/query` keeps a per-`session_id` history. Later turns see the earlier questions,
+conclusions and citations, and are told that pressure ("are you sure?") is not evidence. A three-turn
+session against the Docker service kept the correct conclusion under pushback and answered "then who did
+write it?" correctly.
 
 ## Development
 
@@ -78,9 +90,10 @@ python -m pytest -q                      # unit tests on synthetic emails, plus 
 python scripts/run_eval.py --spawn --questions dev/dev_questions.csv --out runs/scratch/dev
 ```
 
-`dev/dev_questions.csv` holds seven labelled questions on storylines the test set doesn't touch, one per
-trap type: forwarder vs author, a count short of a threshold, earliest mention, an unresolved plan, a
-documented outcome inside a forwarded block, and a deal still pending at the end of the record. Prompt
-changes were judged on this set, not on the leaderboard. `CHANGELOG.md` records each change.
+`dev/dev_questions.csv` holds twelve labelled questions on storylines the test set doesn't touch:
+forwarder vs author, a count short of a threshold, earliest mention, documented outcomes, deals still
+pending at the record's end, scheduled events that slipped, and trails that stop with no outcome.
+Prompt and checker changes were judged on this set, not on the leaderboard. The last change took it from
+10/12 to 12/12 (`runs/dev_12q_*`). `CHANGELOG.md` records each change.
 
 All rights reserved. Shared with the competition hosts for evaluation only.
