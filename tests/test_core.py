@@ -342,3 +342,27 @@ def test_split_vote_escalates_to_more_runs():
     unanimous = _FakeClient([submit("yes")] * 3)
     res = Investigator(make_store(), client=unanimous).investigate_vote("q?", votes=3, max_votes=7)
     assert res.notes[0] == "votes: yes x3"
+
+
+def test_failed_runs_do_not_vote():
+    from investigator.agent import Investigator, Result, Usage
+
+    class Scripted(Investigator):
+        script = ["boom", "unfiled", "no", "no", "insufficient_evidence", "no", "no"]
+
+        def investigate(self, question, history=None, time_limit_s=None):
+            import threading
+            with LOCK:
+                kind = self.script.pop(0)
+            if kind == "boom":
+                raise RuntimeError("stream died")
+            ans = filed("insufficient_evidence" if kind == "unfiled" else kind)
+            return Result(answer=ans, usage=Usage(), cost_usd=0.0, steps=1, seconds=0.0, filed=kind != "unfiled")
+
+    import threading
+    LOCK = threading.Lock()
+    res = Scripted(make_store(), client=_FakeClient([])).investigate_vote("q?", votes=3, max_votes=7)
+    assert res.answer["conclusion"] == "no"
+    assert res.notes[0] == "votes: no x4, insufficient_evidence x1"
+    assert any(n.startswith("dropped: run raised RuntimeError") for n in res.notes)
+    assert any("not filed" in n for n in res.notes)

@@ -55,3 +55,8 @@ Each change and the general reason for it. No change encodes a fact or answer ab
   minimum. Every flip was a question whose three votes split 2-1. Split votes now add four more
   investigations (majority of seven, `INVESTIGATOR_VOTES_MAX=7`). Unanimous questions still stop at
   three, so this costs about $0.10 per full run.
+- Robustness: a reproducibility run hung for 19 minutes on API streams that stopped sending data. The
+  client now has a 120 s read timeout, so a stalled stream is retried. A vote that raises, files
+  nothing, or outlives the question is dropped from the tally instead of counting as
+  insufficient_evidence. Every question finishes within a 540 s deadline (the evaluator allows
+  600 s), escalation included.

@@ -6,7 +6,7 @@ import os
 import re
 import time
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 
 import anthropic
@@ -23,6 +23,7 @@ BUDGET_USD = float(os.environ.get("INVESTIGATOR_BUDGET_USD", "0.15"))
 TIME_LIMIT_S = float(os.environ.get("INVESTIGATOR_TIME_LIMIT_S", "420"))
 VOTES = int(os.environ.get("INVESTIGATOR_VOTES", "3"))
 VOTES_MAX = int(os.environ.get("INVESTIGATOR_VOTES_MAX", "7"))
+QUESTION_DEADLINE_S = float(os.environ.get("INVESTIGATOR_QUESTION_DEADLINE_S", "540"))  # evaluator allows 600
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 # $ per million tokens: input, output, cache read, cache write (5-minute TTL).
@@ -63,6 +64,7 @@ class Result:
     seconds: float
     trace: list = field(default_factory=list)
     notes: list = field(default_factory=list)
+    filed: bool = True  # False when no submit_conclusion arrived (API error, refusal): such a run does not vote
 
 
 def _block_to_dict(b) -> dict:
@@ -103,7 +105,8 @@ class Investigator:
                  time_limit_s: float = TIME_LIMIT_S) -> None:
         self.store = store
         self.tools = Toolbox(store)
-        self.client = client or anthropic.Anthropic(max_retries=4)
+        # read timeout: a stream that goes quiet for 2 minutes is retried instead of hanging the question
+        self.client = client or anthropic.Anthropic(max_retries=4, timeout=anthropic.Timeout(120.0, connect=15.0))
         self.model = model
         self.effort = effort
         self.max_steps = max_steps
@@ -150,7 +153,9 @@ class Investigator:
             return f"Tool error in {name}: {type(e).__name__}: {e}"
 
     # ------------------------------------------------------------------ loop
-    def investigate(self, question: str, history: list[dict] | None = None) -> Result:
+    def investigate(self, question: str, history: list[dict] | None = None,
+                    time_limit_s: float | None = None) -> Result:
+        time_limit_s = self.time_limit_s if time_limit_s is None else min(time_limit_s, self.time_limit_s)
         t0 = time.time()
         usage = Usage()
         notes: list[str] = []
@@ -196,7 +201,7 @@ class Investigator:
                 break
 
             spent = usage.cost(self.model)
-            over = steps >= self.max_steps or spent >= self.budget_usd or (time.time() - t0) >= self.time_limit_s
+            over = steps >= self.max_steps or spent >= self.budget_usd or (time.time() - t0) >= time_limit_s
             results = []
             for b in tool_uses:
                 out = self._run_tool(b.name, dict(b.input)) if not forced else \
@@ -211,6 +216,7 @@ class Investigator:
                 results = [{"type": "text", "text": "Call submit_conclusion now with your conclusion."}]
             messages.append({"role": "user", "content": results})
 
+        filed = answer is not None
         if answer is None:
             notes.append("no submission; defaulting to insufficient_evidence")
             answer = {
@@ -223,7 +229,7 @@ class Investigator:
             }
         answer = self._finalize(answer, notes)
         return Result(answer=answer, usage=usage, cost_usd=round(usage.cost(self.model), 4), steps=steps,
-                      seconds=round(time.time() - t0, 1), trace=trace, notes=notes)
+                      seconds=round(time.time() - t0, 1), trace=trace, notes=notes, filed=filed)
 
     def investigate_vote(self, question: str, history: list[dict] | None = None, votes: int = VOTES,
                          max_votes: int = VOTES_MAX) -> Result:
@@ -237,29 +243,52 @@ class Investigator:
         if votes <= 1:
             return self.investigate(question, history)
         t0 = time.time()
+        deadline = t0 + QUESTION_DEADLINE_S
+        lost: list[str] = []
 
         def batch(n: int) -> list[Result]:
-            with ThreadPoolExecutor(max_workers=n) as pool:
-                return list(pool.map(lambda _: self.investigate(question, history), range(n)))
+            """n parallel runs; a run that raises or outlives the question deadline is dropped, not waited on."""
+            limit = max(30.0, deadline - time.time() - 45)
+            pool = ThreadPoolExecutor(max_workers=n)
+            futures = [pool.submit(self.investigate, question, history, limit) for _ in range(n)]
+            done, late = wait(futures, timeout=max(1.0, deadline - time.time()))
+            pool.shutdown(wait=False, cancel_futures=True)
+            out = []
+            for f in done:
+                if f.exception() is not None:
+                    lost.append(f"run raised {type(f.exception()).__name__}: {f.exception()}")
+                else:
+                    out.append(f.result())
+            lost.extend("run missed the question deadline" for _ in late)
+            return out
 
         runs = batch(votes)
-        if len({r.answer["conclusion"] for r in runs}) > 1 and max_votes > votes:
+        voting = [r for r in runs if r.filed]
+        if (len({r.answer["conclusion"] for r in voting}) > 1 or len(voting) < votes) and max_votes > votes \
+                and deadline - time.time() > 240:
             runs += batch(max_votes - votes)
-        tally = Counter(r.answer["conclusion"] for r in runs)
+            voting = [r for r in runs if r.filed]
+        if not voting:
+            if not runs:
+                raise RuntimeError("; ".join(lost) or "no investigation finished")
+            voting = runs  # nothing was filed: fall back to the unfiled default answer
+        tally = Counter(r.answer["conclusion"] for r in voting)
         best = max(tally.values())
         tied = [c for c, n in tally.items() if n == best]
-        winner = max(tied, key=lambda c: sum(r.answer["confidence"] for r in runs if r.answer["conclusion"] == c))
-        backing = [r for r in runs if r.answer["conclusion"] == winner]
+        winner = max(tied, key=lambda c: sum(r.answer["confidence"] for r in voting if r.answer["conclusion"] == c))
+        backing = [r for r in voting if r.answer["conclusion"] == winner]
         rep = max(backing, key=lambda r: (not answer_problems(r.answer), len(r.answer["citations"]) > 0,
                                           r.answer["confidence"]))
         answer = dict(rep.answer)
         mean_conf = sum(r.answer["confidence"] for r in backing) / len(backing)
-        answer["confidence"] = round(mean_conf * len(backing) / len(runs), 2)
+        answer["confidence"] = round(mean_conf * len(backing) / len(voting), 2)
         usage = Usage()
         for r in runs:
             for k in ("input", "output", "cache_read", "cache_write", "calls"):
                 setattr(usage, k, getattr(usage, k) + getattr(r.usage, k))
         notes = [f"votes: " + ", ".join(f"{c} x{n}" for c, n in tally.most_common())]
+        notes += [f"dropped: {m}" for m in lost]
+        notes += [f"run{i + 1} (not filed, no vote)" for i, r in enumerate(runs) if not r.filed]
         for i, r in enumerate(runs):
             notes += [f"run{i + 1}: {n}" for n in r.notes]
         return Result(answer=answer, usage=usage, cost_usd=round(sum(r.cost_usd for r in runs), 4),
